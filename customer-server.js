@@ -12,7 +12,8 @@ const compression = require('compression');
 
 const db = require('./services/database');
 const { verifySlip } = require('./services/slipVerifier');
-const { compressSlipImage, resolveSlipImage } = require('./services/slipImageService');
+const { UPLOADS_DIR, SLIPS_DIR, compressSlipImage, resolveSlipImage } = require('./services/slipImageService');
+const IS_VERCEL = Boolean(process.env.VERCEL);
 const { getFileHash } = require('./services/slipQrScanner');
 const { checkDuplicateSlip } = require('./services/slipDuplicateChecker');
 const {
@@ -45,11 +46,22 @@ const {
   canAccessOrder,
   sanitizeOrderForCustomer
 } = require('./services/security');
+const { sendOrderEmail } = require('./services/emailNotifier');
 
 const adminRouter = require('./admin-router');
 
 const app = express();
 const PORT = process.env.PORT || process.env.CUSTOMER_PORT || 3000;
+
+// ==========================================
+// CCTV & EQUIPMENT OPERATIONS HUB ROUTER (ดักชั้นบนสุด)
+// ==========================================
+const { router: equipmentRouter } = require('./equipment-router');
+app.get(['/equipment', '/equipment/', '/EQUIPMENT', '/EQUIPMENT/'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.sendFile(path.join(__dirname, 'public', 'equipment.html'));
+});
+app.use(equipmentRouter);
 
 // Security 1: Disable Express fingerprinting
 app.disable('x-powered-by');
@@ -80,11 +92,47 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 // Security 6: Prototype Pollution Guard (Rejects malicious payloads with __proto__ or constructor injection)
 app.use(prototypePollutionGuard);
 
-// Ensure upload directories exist
-const uploadDir = path.join(__dirname, 'uploads');
-const slipsUploadDir = path.join(uploadDir, 'slips');
-if (!fs.existsSync(slipsUploadDir)) {
-  fs.mkdirSync(slipsUploadDir, { recursive: true });
+// Ensure initial Supabase sync completes before handling API, Admin, or Slip requests in Serverless
+app.use(['/api', '/admin', '/uploads/slips', '/health'], async (req, res, next) => {
+  try {
+    await db.ensureReady();
+  } catch (e) {}
+  next();
+});
+
+
+// Health check endpoint for Uptime monitoring, Memory usage & DB status
+app.get('/health', (req, res) => {
+  const mem = process.memoryUsage();
+  const usedRamMB = Math.round((mem.rss / 1024 / 1024) * 10) / 10;
+  const limitRamMB = 512;
+  const ramPercent = Math.round((usedRamMB / limitRamMB) * 100);
+
+  res.status(200).json({
+    status: 'ok',
+    service: 'RICH Operations Center & Store Hub',
+    uptimeSeconds: Math.floor(process.uptime()),
+    uptimeFormatted: `${Math.floor(process.uptime() / 60)} นาที`,
+    memoryRAM: {
+      used: `${usedRamMB} MB`,
+      limit: `${limitRamMB} MB (แผนฟรี Render)`,
+      usagePercent: `${ramPercent}%`,
+      availableRemaining: `${Math.round((limitRamMB - usedRamMB) * 10) / 10} MB`
+    },
+    database: db.getDatabaseStatus(),
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Ensure upload directories exist (uses /tmp on Vercel serverless)
+const uploadDir = UPLOADS_DIR || (IS_VERCEL ? path.join(os.tmpdir(), 'snack-by-maew-uploads') : path.join(__dirname, 'uploads'));
+const slipsUploadDir = SLIPS_DIR || path.join(uploadDir, 'slips');
+try {
+  if (!fs.existsSync(slipsUploadDir)) {
+    fs.mkdirSync(slipsUploadDir, { recursive: true });
+  }
+} catch (err) {
+  console.warn('[CustomerServer] Could not create slips dir:', err.message);
 }
 
 // Helper to detect mobile phone model and browser environment
@@ -203,56 +251,29 @@ app.get('/uploads/slips/:filename', (req, res, next) => {
   next();
 });
 
-app.use('/uploads', (req, res, next) => {
-  // Security: Isolate uploaded files in a restricted sandbox (never execute scripts or HTML)
-  res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  next();
-}, express.static(uploadDir, {
+const uploadsStaticOptions = {
   dotfiles: 'deny',
   maxAge: '7d',
   setHeaders: (res) => {
     res.setHeader('Cache-Control', 'public, max-age=604800, s-maxage=2592000, immutable');
     res.setHeader('X-Content-Type-Options', 'nosniff');
   }
-}));
+};
 
-// Health check endpoint for Uptime monitoring, Memory usage & DB status
-app.get('/health', (req, res) => {
-  const mem = process.memoryUsage();
-  const usedRamMB = Math.round((mem.rss / 1024 / 1024) * 10) / 10;
-  const limitRamMB = 512;
-  const ramPercent = Math.round((usedRamMB / limitRamMB) * 100);
+app.use('/uploads', (req, res, next) => {
+  // Security: Isolate uploaded files in a restricted sandbox (never execute scripts or HTML)
+  res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+}, express.static(uploadDir, uploadsStaticOptions));
 
-  res.status(200).json({
-    status: 'ok',
-    uptimeSeconds: Math.floor(process.uptime()),
-    uptimeFormatted: `${Math.floor(process.uptime() / 60)} นาที`,
-    memoryRAM: {
-      used: `${usedRamMB} MB`,
-      limit: `${limitRamMB} MB (แผนฟรี Render)`,
-      usagePercent: `${ramPercent}%`,
-      availableRemaining: `${Math.round((limitRamMB - usedRamMB) * 10) / 10} MB`
-    },
-    database: db.getDatabaseStatus(),
-    cdnPerformance: {
-      compression: 'gzip_active (ประหยัดแบนด์วิดท์ 75-80%)',
-      edgeCache: 'public, max-age=86400, s-maxage=604800 (พร้อมรับมือคนเข้าหลักหมื่น-ล้านคน)'
-    },
-    diskStorage: {
-      usedEstimate: 'ประมาณ 70 - 90 MB (รวมโค้ดและไลบรารี)',
-      limit: '1 GB (1,024 MB)',
-      usagePercent: 'ประมาณ 8%'
-    },
-    bandwidthMonthly: {
-      limit: '100 GB / เดือน (ใช้จริงลดลง 75% ด้วย Gzip)'
-    },
-    freeHoursMonthly: {
-      limit: '750 ชม. / เดือน (เปิด 24 ชม. ทั้งเดือนใช้ 744 ชม. = พอดี 100%)'
-    },
-    timestamp: new Date().toISOString()
-  });
-});
+// Fallback on Vercel for bundled read-only images (e.g., /uploads/snacks/*)
+if (IS_VERCEL) {
+  const bundledUploadsDir = path.join(__dirname, 'uploads');
+  if (bundledUploadsDir !== uploadDir) {
+    app.use('/uploads', express.static(bundledUploadsDir, uploadsStaticOptions));
+  }
+}
 
 // ==========================================
 // ADMIN WEB PORTAL & AUTHENTICATION
@@ -318,7 +339,7 @@ app.get('/api/snacks', (req, res) => {
 });
 
 // Track Storefront Visitor Presence (Protected with Rate Limiter & Input Sanitization)
-app.post('/api/track-visit', visitorTrackRateLimit, (req, res) => {
+app.post('/api/track-visit', visitorTrackRateLimit, async (req, res) => {
   try {
     const { visitorId, visitorCode, path: pagePath, deviceSummary, customerName } = req.body || {};
     const userAgent = req.headers['user-agent'] || '';
@@ -334,6 +355,7 @@ app.post('/api/track-visit', visitorTrackRateLimit, (req, res) => {
       deviceSummary: sanitizeText(deviceSummary, 100),
       customerName: cleanCustomerName
     });
+    await db.flushPendingSync();
     res.json({ success: true, visitor });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -433,9 +455,14 @@ app.post('/api/verify-slip', slipVerifyRateLimit, uploadSlip.single('slip'), asy
     const slipFilename = req.file.filename;
     const slipUrl = `/uploads/slips/${slipFilename}`;
 
-    // Compress image to Base64 for permanent cloud persistence across container restarts
-    const compressed = await compressSlipImage(filePath, mimeType);
-    const slipBase64 = compressed?.dataUrl || null;
+    // Use optimized Base64 from verifySlip if already generated (saves ~600ms redundant Jimp re-encoding)
+    let slipBase64 = verificationResult?.slipBase64 || null;
+    if (!slipBase64) {
+      try {
+        const compressed = await compressSlipImage(filePath, mimeType);
+        slipBase64 = compressed?.dataUrl || null;
+      } catch (e) {}
+    }
 
     // Generate cryptographic HMAC verification token to prevent client spoofing/parameter tampering
     const verificationToken = generateSlipVerificationToken({
@@ -503,6 +530,8 @@ app.post('/api/orders', orderCreateRateLimit, uploadSlip.single('slip'), async (
       return res.status(400).json({ success: false, error: phoneValidation.error });
     }
     const cleanCustomerPhone = phoneValidation.sanitized;
+    const cleanCustomerEmail = sanitizeText(body.customerEmail || '', 100);
+    const cleanShippingAddress = sanitizeText(body.shippingAddress || body.customerAddress || '', 500);
     const cleanCustomerNote = validateCustomerNote(body.customerNote || '', 300);
 
     let rawItems = [];
@@ -611,6 +640,26 @@ app.post('/api/orders', orderCreateRateLimit, uploadSlip.single('slip'), async (
       slipFilename = safeFilename;
       slipImage = `/uploads/slips/${safeFilename}`;
       fullSlipPath = path.join(slipsUploadDir, safeFilename);
+
+      // On stateless serverless (Vercel), pre-verification (/api/verify-slip) and order submission
+      // may land on different instances. Restore temp file from base64 if missing from local /tmp.
+      if (!fs.existsSync(fullSlipPath)) {
+        let candidateBase64 = body.slipBase64 || null;
+        if (!candidateBase64 && body.existingVerification) {
+          try {
+            const parsedV = typeof body.existingVerification === 'string'
+              ? JSON.parse(body.existingVerification)
+              : body.existingVerification;
+            candidateBase64 = parsedV?.slipBase64 || null;
+          } catch (e) {}
+        }
+        if (typeof candidateBase64 === 'string' && candidateBase64.includes('base64,')) {
+          try {
+            const rawB64 = candidateBase64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+            fs.writeFileSync(fullSlipPath, Buffer.from(rawB64, 'base64'));
+          } catch (e) {}
+        }
+      }
     }
 
     if (!slipImage || !fullSlipPath || !fs.existsSync(fullSlipPath)) {
@@ -789,6 +838,9 @@ app.post('/api/orders', orderCreateRateLimit, uploadSlip.single('slip'), async (
       deviceInfo,
       customerName: cleanCustomerName,
       customerPhone: cleanCustomerPhone,
+      customerEmail: cleanCustomerEmail,
+      shippingAddress: cleanShippingAddress,
+      customerAddress: cleanShippingAddress,
       customerNote: cleanCustomerNote,
       items: verifiedItems,
       totalPrice: calculatedTotal,
@@ -808,6 +860,15 @@ app.post('/api/orders', orderCreateRateLimit, uploadSlip.single('slip'), async (
     };
 
     const newOrder = db.createOrder(orderData);
+    await db.flushPendingSync();
+
+    // Send order notification email with slip attachment (await bounded on Vercel so Lambda doesn't freeze early)
+    const emailPromise = sendOrderEmail(newOrder).catch(err => {
+      console.warn('[Order Email] Background dispatch notice:', err.message);
+    });
+    if (IS_VERCEL) {
+      await Promise.race([emailPromise, new Promise(resolve => setTimeout(resolve, 8000))]);
+    }
 
     if (orderData.customerName && orderData.deviceId) {
       try {
@@ -816,6 +877,7 @@ app.post('/api/orders', orderCreateRateLimit, uploadSlip.single('slip'), async (
           customerName: orderData.customerName,
           path: '/order-placed'
         });
+        await db.flushPendingSync();
       } catch (e) {}
     }
 
@@ -980,32 +1042,15 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Customer Server
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`====================================================`);
-  console.log(`🍪 [เว็บลูกค้า] ร้านขนมแม้ว พร้อมใช้งาน!`);
-  console.log(`🌐 สั่งขนมบนคอม:       http://localhost:${PORT}`);
-  const networkInterfaces = os.networkInterfaces();
-  Object.keys(networkInterfaces).forEach(netName => {
-    networkInterfaces[netName].forEach(net => {
-      if (net.family === 'IPv4' && !net.internal) {
-        console.log(`📱 สั่งขนมจากมือถือ:   http://${net.address}:${PORT}`);
-      }
-    });
-  });
-  console.log(`====================================================`);
+// คอมเมนต์ปิด app.listen และ server.listen ทั้งหมดเพื่อป้องกันการเปิดพอร์ตชนกับ server.js
+// // app.listen(PORT, '0.0.0.0', () => { ... });
+// // server.listen(PORT, '0.0.0.0', () => { ... });
 
-  // Keep-Alive Self-Ping on Render Cloud (prevents 15-minute inactivity spin-down)
-  const renderUrl = process.env.RENDER_EXTERNAL_URL || 'https://rich-2syu.onrender.com';
-  if (process.env.PORT) {
-    console.log(`[Keep-Alive] Initializing auto-ping for ${renderUrl} every 10 minutes...`);
-    setInterval(async () => {
-      try {
-        const pingRes = await fetch(`${renderUrl}/health`);
-        console.log(`[Keep-Alive] Pinged ${renderUrl}/health - Status: ${pingRes.status}`);
-      } catch (err) {
-        console.warn(`[Keep-Alive] Ping failed:`, err.message);
-      }
-    }, 10 * 60 * 1000); // every 10 minutes
-  }
-});
+if (require.main === module) {
+  // กรณี Render หรือผู้ใช้สั่งรัน node customer-server.js โดยตรง
+  // ให้ส่งต่อไปรัน server.js ซึ่งเป็น Master App เพื่อเปิดพอร์ตและรวมทุกระบบเข้าด้วยกัน
+  require('./server');
+}
+
+module.exports = app;
+

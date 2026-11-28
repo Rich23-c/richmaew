@@ -1,18 +1,29 @@
 {
-  "name": "snack-by-maew",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "snack-by-maew-and-cctv-hub",
+  "version": "2.1.0",
+  "description": "RICH Operations Center - Storefront & CCTV Equipment Monitoring Hub",
+  "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "dev": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "cctv",
+    "equipment",
+    "render",
+    "express",
+    "google-maps",
+    "hls",
+    "traffic-monitor",
+    "storefront"
+  ],
+  "author": "Rich Natapath Krittinatthanachai",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",
+    "axios": "^1.7.9",
     "compression": "^1.8.2",
     "cors": "^2.8.6",
     "dotenv": "^18.0.5",
