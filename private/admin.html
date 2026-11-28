@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบจัดการร้านขนมแม้ว 🐾 (Admin Dashboard)</title>
+  <!-- Compiled Standalone Tailwind CSS (Fast, 100% styled without JS, compatible with all Windows/browsers) -->
+  <link rel="stylesheet" href="/css/tailwind.min.css">
+  <!-- Tailwind CSS CDN Fallback -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              300: '#fdba74',
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+              800: '#9a3412',
+              900: '#7c2d12',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <!-- SortableJS (Drag & Drop Reordering) -->
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="/admin-manifest.json?v=3">
+  <link rel="apple-touch-icon" href="/images/admin-icon-192.png?v=3">
+  <link rel="icon" type="image/png" sizes="192x192" href="/images/admin-icon-192.png?v=3">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/admin-icon-32.png?v=3">
+  <link rel="shortcut icon" href="/admin-favicon.ico?v=3">
+  <link rel="stylesheet" href="/css/style.css">
+  <!-- PWA Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(err => {
+          console.warn('[SW Registration Error]', err);
+        });
+      });
+    }
+  </script>
+</head>
+<body class="bg-slate-50/70 min-h-screen text-slate-800 antialiased flex flex-col">
+
+  <!-- ============================================== -->
+  <!-- ADMIN PIN LOGIN / LOCK SCREEN                  -->
+  <!-- ============================================== -->
+  <div id="adminLoginOverlay" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-7 shadow-2xl border border-amber-100 space-y-5 text-center">
+      <!-- Icon & Title -->
+      <div class="space-y-2">
+        <img src="/images/admin-icon-192.png?v=3" alt="ร้านขนมแม้ว 🐾" class="w-16 h-16 rounded-3xl object-cover shadow-md mx-auto border-2 border-orange-200">
+        <h2 class="text-xl font-extrabold text-slate-900 font-heading">
+          ระบบหลังบ้านร้านขนมแม้ว 🐾
+        </h2>
+        <p class="text-xs text-slate-500">
+          กรุณากรอกรหัสผ่านเพื่อเข้าใช้งาน (Admin PIN)
+        </p>
+      </div>
+
+      <!-- PIN Input Display -->
+      <div class="space-y-3">
+        <div class="relative">
+          <input
+            type="password"
+            id="adminPinInput"
+            name="admin_overlay_auth_pin"
+            autocomplete="new-password"
+            data-lpignore="true"
+            data-form-type="other"
+            maxlength="20"
+            placeholder="กรอกรหัส PIN หรือรหัสผ่าน"
+            class="w-full text-center text-xl font-bold tracking-wider py-3 px-10 bg-slate-50 rounded-2xl border-2 border-slate-200 focus:border-orange-500 focus:bg-white focus:outline-none transition font-mono text-slate-900"
+            onkeydown="if(event.key==='Enter') submitAdminPin();"
+          />
+          <button
+            type="button"
+            onclick="togglePinVisibility()"
+            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+            title="แสดง/ซ่อนรหัส"
+          >
+            <i id="pinEyeIcon" data-lucide="eye" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <p id="pinErrorMessage" class="text-xs text-red-500 font-semibold hidden"></p>
+
+        <!-- Virtual Numeric Keypad for Mobile Touch Screens -->
+        <div class="grid grid-cols-3 gap-2 pt-1 select-none">
+          <button type="button" onclick="keypadPress('1')" class="pin-key">1</button>
+          <button type="button" onclick="keypadPress('2')" class="pin-key">2</button>
+          <button type="button" onclick="keypadPress('3')" class="pin-key">3</button>
+          <button type="button" onclick="keypadPress('4')" class="pin-key">4</button>
+          <button type="button" onclick="keypadPress('5')" class="pin-key">5</button>
+          <button type="button" onclick="keypadPress('6')" class="pin-key">6</button>
+          <button type="button" onclick="keypadPress('7')" class="pin-key">7</button>
+          <button type="button" onclick="keypadPress('8')" class="pin-key">8</button>
+          <button type="button" onclick="keypadPress('9')" class="pin-key">9</button>
+          <button type="button" onclick="keypadClear()" class="pin-key-action text-xs text-slate-500 font-bold">ล้าง</button>
+          <button type="button" onclick="keypadPress('0')" class="pin-key">0</button>
+          <button type="button" onclick="keypadBackspace()" class="pin-key-action text-slate-600">
+            <i data-lucide="delete" class="w-5 h-5 mx-auto"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <button
+        type="button"
+        id="loginSubmitBtn"
+        onclick="submitAdminPin()"
+        class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold py-3.5 px-4 rounded-2xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <i data-lucide="unlock" class="w-4 h-4"></i>
+        <span>เข้าสู่ระบบหลังบ้าน 🔓</span>
+      </button>
+
+      <!-- Install Admin App directly to Windows or Android -->
+      <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onclick="triggerPwaInstall('windows')"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 px-2 rounded-2xl text-xs transition border border-slate-300 flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
+          title="ติดตั้งเป็นแอปบนคอมพิวเตอร์ Windows ใช้งานเต็มจอ"
+        >
+          <span class="text-sm">💻</span>
+          <span>โหลดลง Windows</span>
+        </button>
+        <button
+          type="button"
+          onclick="triggerPwaInstall('android')"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 px-2 rounded-2xl text-xs transition border border-slate-300 flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
+          title="ติดตั้งเป็นแอปบนมือถือ Android โดยตรง ไม่ต้องผ่าน Play Store"
+        >
+          <span class="text-sm">📲</span>
+          <span>โหลดลง Android</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="/images/admin-icon-192.png?v=3" alt="ร้านขนมแม้ว 🐾" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl object-cover shadow-sm shrink-0 border border-slate-200">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h1 class="text-base sm:text-xl font-bold text-slate-900 font-heading truncate">
+              หลังบ้านร้านขนมแม้ว 🐾
+            </h1>
+            <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              ออนไลน์
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">จัดการราคาขนม กำหนดรูปภาพ ตรวจสอบสลิป และรายการสั่งซื้อ</p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <!-- Quick Store Open/Close Toggle Button -->
+        <button
+          id="headerStoreToggleBtn"
+          onclick="quickToggleStoreOpen()"
+          class="text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100"
+          title="แตะเพื่อเปิดหรือปิดรับออเดอร์ทันที (มีผลทันที)"
+        >
+          <span id="headerStoreDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="headerStoreText" class="hidden sm:inline">🟢 เปิดรับออเดอร์</span>
+          <span id="headerStoreTextMobile" class="inline sm:hidden">🟢 เปิดอยู่</span>
+        </button>
+
+        <button
+          onclick="openAddSnackModal()"
+          class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs sm:text-sm font-bold px-3 sm:px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
+        >
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">+ เพิ่มขนมใหม่</span>
+          <span class="inline sm:hidden">+ เพิ่ม</span>
+        </button>
+
+        <!-- Install Admin App button (Windows & Mobile) -->
+        <button
+          onclick="triggerPwaInstall('windows')"
+          class="text-xs text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 px-2.5 sm:px-3 py-2 rounded-xl transition font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
+          title="ดาวน์โหลดหรือติดตั้งแอปหลังบ้านลงบน Windows หรือมือถือ"
+        >
+          <span>💻</span>
+          <span class="hidden sm:inline">โหลดลง Windows</span>
+          <span class="sm:hidden">Windows</span>
+        </button>
+
+        <a
+          href="/"
+          target="_blank"
+          class="text-xs text-slate-700 hover:text-orange-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-2.5 sm:px-3 py-2 rounded-xl transition font-bold flex items-center gap-1.5 shadow-2xs"
+          title="ปุ่มลัดเปิดดูเว็บลูกค้าหน้าร้าน"
+        >
+          <i data-lucide="external-link" class="w-3.5 h-3.5 text-orange-500"></i>
+          <span>ดูหน้าร้าน</span>
+        </a>
+
+        <button
+          onclick="logoutAdmin()"
+          class="text-xs text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 sm:px-3 py-2 rounded-xl transition font-bold flex items-center gap-1 cursor-pointer shadow-2xs"
+          title="ออกจากระบบ / ล็อกหน้าจอ"
+        >
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">ออกจากระบบ</span>
+          <span class="sm:hidden">ออก</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 border-t border-slate-100 overflow-x-auto">
+      <button
+        onclick="switchTab('snacks')"
+        id="tabBtn-snacks"
+        class="tab-btn px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-orange-600 text-orange-600 flex items-center gap-2 transition whitespace-nowrap"
+      >
+        <i data-lucide="cookie" class="w-4 h-4"></i>
+        <span>1. จัดการเมนูขนม (ราคา 1 อันกี่บาท & รูปภาพ)</span>
+        <span id="snacksCountBadge" class="bg-orange-100 text-orange-700 text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+      </button>
+
+      <button
+        onclick="switchTab('orders')"
+        id="tabBtn-orders"
+        class="tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition whitespace-nowrap"
+      >
+        <i data-lucide="receipt" class="w-4 h-4"></i>
+        <span>2. รายการสั่งซื้อของลูกค้า & สลิปเงิน</span>
+        <span id="ordersCountBadge" class="bg-slate-100 text-slate-700 text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+      </button>
+
+      <button
+        onclick="switchTab('settings')"
+        id="tabBtn-settings"
+        class="tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition whitespace-nowrap"
+      >
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        <span>3. ตั้งค่าบัญชีรับเงิน (พร้อมเพย์/ธนาคาร)</span>
+      </button>
+
+      <button
+        onclick="switchTab('analytics')"
+        id="tabBtn-analytics"
+        class="tab-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 transition whitespace-nowrap"
+      >
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        <span>4. สถิติคนเข้าชมเว็บ 📊</span>
+        <span id="analyticsTotalBadge" class="bg-slate-100 text-slate-700 text-xs px-2 py-0.5 rounded-full font-bold">0 คน</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full space-y-6">
+
+    <!-- KPI Summary Cards Row -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+          <i data-lucide="cake" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] text-slate-400 font-medium truncate">เมนูขนม</div>
+          <div id="statTotalSnacks" class="text-lg sm:text-xl font-bold text-slate-900 font-heading">0</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+          <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] text-slate-400 font-medium truncate">คำสั่งซื้อ</div>
+          <div id="statTotalOrders" class="text-lg sm:text-xl font-bold text-slate-900 font-heading">0</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] text-slate-400 font-medium truncate">ยอดขายรวม</div>
+          <div id="statTotalSales" class="text-lg sm:text-xl font-bold text-slate-900 font-heading">0 ฿</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="package" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] text-slate-400 font-medium truncate">ต้นทุนรวม</div>
+          <div id="statTotalCost" class="text-lg sm:text-xl font-bold text-rose-600 font-heading">0 ฿</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+          <i data-lucide="trending-up" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] text-slate-400 font-medium truncate">กำไรสุทธิ</div>
+          <div id="statTotalProfit" class="text-lg sm:text-xl font-bold text-emerald-700 font-heading">0 ฿</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] text-slate-400 font-medium truncate">สลิปตรงยอด</div>
+          <div id="statVerifiedSlips" class="text-lg sm:text-xl font-bold text-purple-700 font-heading">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 1: SNACK MANAGEMENT (MENU, PRICE & PHOTOS) -->
+    <!-- ============================================== -->
+    <div id="tabContent-snacks" class="space-y-4">
+      <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 font-heading flex items-center gap-2">
+              <span>🍰 เมนูขนมของร้านแม้ว</span>
+              <span class="text-xs text-orange-600 bg-orange-50 font-normal px-2.5 py-0.5 rounded-full border border-orange-200">กำหนดราคา 1 อันกี่บาท & รูปภาพได้เอง</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">คุณสามารถเพิ่มขนมใหม่ ปรับราคาต่อชิ้น เปลี่ยนรูปภาพ หรือกดปิดการขายชั่วคราวได้ตลอดเวลา</p>
+          </div>
+
+          <button
+            onclick="openAddSnackModal()"
+            class="bg-orange-600 hover:bg-orange-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>+ เพิ่มเมนูขนมใหม่</span>
+          </button>
+        </div>
+
+        <!-- Reorder Guidance Banner -->
+        <div class="bg-amber-50/80 border border-amber-200/90 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-amber-950 gap-2.5 shadow-2xs">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0 text-base">
+              ↕️
+            </div>
+            <div>
+              <span class="font-bold text-slate-900 text-sm">จัดเรียงลำดับขนม (ลากสลับตำแหน่งได้):</span>
+              <p class="text-xs text-slate-600 mt-0.5">กดค้างที่การ์ดขนมแล้ว<b>ลากสลับตำแหน่ง</b> หรือกดปุ่ม <b>เลื่อนขึ้น (⬆️) / เลื่อนลง (⬇️)</b> ระบบจะบันทึกและเรียงบนเว็บลูกค้าให้ทันที</p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1 self-start sm:self-auto bg-white text-orange-700 font-bold px-3 py-1.5 rounded-xl border border-orange-200 shadow-2xs shrink-0 text-[11px]">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>บันทึกอัตโนมัติ</span>
+          </span>
+        </div>
+
+        <!-- Snacks Cards Grid -->
+        <div id="adminSnacksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Injected via JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 2: ORDERS MANAGEMENT & SLIP VERIFICATION   -->
+    <!-- ============================================== -->
+    <div id="tabContent-orders" class="hidden space-y-4">
+      <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 font-heading flex items-center gap-2">
+              <span>📋 รายการสั่งซื้อของลูกค้า</span>
+              <span class="text-xs text-emerald-700 bg-emerald-50 font-normal px-2.5 py-0.5 rounded-full border border-emerald-200">ระบบ AI ตรวจยอด & วันที่ในสลิปให้อัตโนมัติ</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">เมื่อลูกค้าแนบสลิปที่มียอดเงินและวันที่ถูกต้อง ออเดอร์จะถูกบันทึกและแสดงที่นี่ทันที</p>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onclick="resetMockOrders()"
+              class="text-xs text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3.5 py-2.5 rounded-xl transition font-bold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer active:scale-95 shadow-2xs"
+              title="ล้างรายการสั่งซื้อและออเดอร์ทั้งหมดในระบบ"
+            >
+              <i data-lucide="trash-2" class="w-4 h-4 text-red-500"></i>
+              <span>ล้างข้อมูลออเดอร์ทั้งหมด (Reset)</span>
+            </button>
+            <button
+              type="button"
+              onclick="loadAdminOrders(true)"
+              class="text-xs text-slate-700 hover:text-orange-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-3.5 py-2.5 rounded-xl transition font-semibold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer active:scale-95 shadow-2xs"
+            >
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-slate-500"></i>
+              <span>รีเฟรชออเดอร์ล่าสุด</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- KITCHEN & SHOPPING LIST (รายการเตรียมขนม & สั่งซื้อของ) -->
+        <!-- ======================================================== -->
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/90 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-2xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-amber-200/70 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center font-bold text-lg shadow-2xs shrink-0">
+                🛒
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="font-extrabold text-slate-900 text-sm sm:text-base font-heading">
+                    รายการขนมที่ลูกค้าสั่ง (ของที่ต้องเตรียม / สั่งซื้อ)
+                  </h4>
+                  <span id="kitchenPendingCountBadge" class="bg-orange-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-2xs">
+                    0 รายการ
+                  </span>
+                </div>
+                <p class="text-xs text-slate-600 mt-0.5">
+                  คำนวณจำนวนขนมรวมจากออเดอร์ที่ยังไม่เสร็จ (เมื่อปรับออเดอร์เป็น <b>"🍰 เตรียมขนมเสร็จแล้ว"</b> รายการจะถูกตัดออกจากที่นี่ทันที)
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
+              <button
+                type="button"
+                onclick="clearAllPurchasedSnacks()"
+                class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-amber-300 px-2.5 py-1.5 rounded-xl transition cursor-pointer shadow-2xs flex items-center gap-1"
+                title="รีเซ็ตสถานะซื้อแล้วทั้งหมด"
+              >
+                <i data-lucide="rotate-ccw" class="w-3 h-3 text-slate-500"></i>
+                <span>รีเซ็ต / แสดงรายการที่ลบไป</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Grid of items to buy/prepare -->
+          <div id="kitchenShoppingListGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <!-- Injected via JavaScript -->
+          </div>
+        </div>
+
+        <!-- View Toggle & Status Filter Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button
+              type="button"
+              id="viewModeCardsBtn"
+              onclick="setAdminOrdersViewMode('cards')"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer bg-white text-slate-900 shadow-2xs border border-slate-200/60"
+            >
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-orange-600"></i>
+              <span>🗂️ รายการออเดอร์พร้อมสลิป</span>
+            </button>
+            <button
+              type="button"
+              id="viewModeTableBtn"
+              onclick="setAdminOrdersViewMode('table')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer text-slate-600 hover:text-slate-900"
+            >
+              <i data-lucide="table" class="w-3.5 h-3.5 text-slate-500"></i>
+              <span>📊 ตารางข้อมูล</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-500 font-medium">
+            <span>แสดง: <b id="ordersCountSummaryBadge" class="text-slate-800">0 รายการ</b></span>
+          </div>
+        </div>
+
+        <!-- 1. Cards View (Shows which customer ordered what & brings the slip to view) -->
+        <div id="adminOrdersCardsContainer" class="space-y-4">
+          <!-- Injected via JavaScript -->
+        </div>
+
+        <!-- 2. Orders Table View -->
+        <div id="adminOrdersTableContainer" class="overflow-x-auto hidden rounded-2xl border border-slate-200">
+          <table class="w-full text-left text-xs text-slate-700">
+            <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="p-3.5">หมายเลขออเดอร์ / เวลา</th>
+                <th class="p-3.5">ลูกค้าคนไหน (ชื่อ & เบอร์)</th>
+                <th class="p-3.5">สั่งอะไร (รายการขนม)</th>
+                <th class="p-3.5 text-right">ยอดรวม</th>
+                <th class="p-3.5 text-center">สลิปการโอนเงิน</th>
+                <th class="p-3.5 text-center">ผลตรวจสลิป (AI)</th>
+                <th class="p-3.5 text-center">สถานะออเดอร์</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody" class="divide-y divide-slate-100">
+              <!-- Injected via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 3: SHOP SETTINGS (SCHEDULE, LINE, BANK)    -->
+    <!-- ============================================== -->
+    <div id="tabContent-settings" class="hidden space-y-6">
+      
+      <!-- 1. Store Open / Close Status Settings -->
+      <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs max-w-2xl mx-auto space-y-5">
+        <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 font-heading flex items-center gap-2">
+              <span>🏪 การเปิด-ปิดรับออเดอร์ร้านค้า</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">เปิดสวิตช์เพื่อให้ลูกค้าสั่งซื้อได้ หรือปิดเมื่อต้องการหยุดขายชั่วคราว</p>
+          </div>
+        </div>
+
+        <div class="space-y-4 text-xs sm:text-sm">
+          <!-- Store Open Toggle -->
+          <div class="flex items-center justify-between bg-amber-50/60 p-4 rounded-2xl border border-amber-200/80">
+            <div>
+              <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <span>สถานะเปิดรับออเดอร์ (Store Status)</span>
+                <span id="settingIsOpenBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">🟢 เปิดรับออเดอร์</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">เปิดสวิตช์เพื่อให้ลูกค้าสั่งซื้อได้ หรือปิดเมื่อของหมด/ปิดรอบ (บันทึกอัตโนมัติทันที)</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="settingIsOpen" checked onchange="handleToggleStoreStatus(this.checked)" class="sr-only peer">
+              <div class="w-12 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+            </label>
+          </div>
+
+          <!-- Closed message -->
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ข้อความเมื่อร้านปิดรับออเดอร์</label>
+            <input type="text" id="settingClosedMessage" placeholder="เช่น ขณะนี้ร้านแม้วปิดรับออเดอร์ชั่วคราว แล้วพบกันใหม่รอบหน้านะจ๊ะ 🐱" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Laptop Sponsor Banner Management (Only visible on Laptop/PC screens) -->
+      <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs max-w-2xl mx-auto space-y-5">
+        <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 font-heading flex items-center gap-2">
+              <span>🖥️ แบนเนอร์ผู้สนับสนุน / ให้เช่าแบนเนอร์ (เฉพาะบน Laptop & จอคอม)</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">แบนเนอร์นี้จะแสดงผล "เฉพาะบนหน้าจอ Laptop / คอมพิวเตอร์เท่านั้น" และซ่อนบนมือถือ 100%</p>
+          </div>
+        </div>
+
+        <div class="space-y-4 text-xs sm:text-sm">
+          <!-- Enable Banner Toggle -->
+          <div class="flex items-center justify-between bg-amber-50/60 p-4 rounded-2xl border border-amber-200/80">
+            <div>
+              <div class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <span>เปิดใช้งานแบนเนอร์บนแล็ปท็อป</span>
+                <span id="settingLaptopBannerBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">🟢 เปิดใช้งาน</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">เปิดเพื่อให้มีพื้นที่แบนเนอร์บนหน้าจอคอมพิวเตอร์ / แล็ปท็อป</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="settingLaptopBannerEnabled" checked onchange="updateLaptopBannerBadge(this.checked)" class="sr-only peer">
+              <div class="w-12 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+            </label>
+          </div>
+
+          <!-- Banner Title -->
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">หัวข้อแบนเนอร์</label>
+            <input type="text" id="settingLaptopBannerTitle" placeholder="เช่น 📢 พื้นที่สำหรับผู้สนับสนุน • สนใจเช่าแบนเนอร์โฆษณา" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none" />
+          </div>
+
+          <!-- Banner Subtitle / Description -->
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">คำบรรยาย / รายละเอียดเชิญชวน</label>
+            <textarea id="settingLaptopBannerText" rows="2" placeholder="เช่น พื้นที่โฆษณาว่างสำหรับแสดงบนหน้าจอแล็ปท็อป/คอมพิวเตอร์ สนใจเช่าแบนเนอร์รายวัน/รายเดือน ติดต่อร้านขนมแม้ว" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none"></textarea>
+          </div>
+
+          <!-- Banner Contact -->
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ช่องทางติดต่อเช่าแบนเนอร์ (เบอร์โทร / LINE / ลิงก์ติดต่อ)</label>
+            <input type="text" id="settingLaptopBannerContact" placeholder="เช่น โทร 080-924-9673 หรือ LINE: @snackbymaew" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none" />
+          </div>
+
+          <!-- Sponsor Image & Link (If rented) -->
+          <div class="pt-3 border-t border-slate-100 space-y-3">
+            <div class="font-bold text-slate-800 text-xs sm:text-sm">
+              🎯 เมื่อมีคนเช่าแบนเนอร์แล้ว (ใส่รูปและลิงก์ของผู้เช่า):
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">รูปภาพแบนเนอร์ของผู้เช่า</label>
+              <div class="space-y-2">
+                <input type="url" id="settingLaptopBannerImage" oninput="updateAdminBannerPreview()" placeholder="วาง URL รูปแบนเนอร์ เช่น https://... หรืออัปโหลดจากเครื่อง" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono text-xs" />
+                <div class="flex items-center gap-2">
+                  <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl font-medium text-xs transition border border-slate-300 flex items-center gap-1.5 shadow-2xs">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                    <span>อัปโหลดรูปแบนเนอร์จากเครื่อง</span>
+                    <input type="file" id="settingBannerFileInput" accept="image/*" class="hidden" onchange="handleBannerFileUpload(this)">
+                  </label>
+                  <button type="button" onclick="clearAdminBannerImage()" class="text-xs text-red-600 hover:text-red-700 underline">ลบรูป (กลับเป็นโหมดให้เช่า)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Preview Card in Admin -->
+            <div id="adminBannerPreviewBox" class="mt-2 p-3 bg-slate-50 rounded-2xl border border-slate-200">
+              <span class="text-[11px] text-slate-400 block mb-1">ตัวอย่างภาพแบนเนอร์ที่จะแสดงบนหน้าจอ Laptop:</span>
+              <img id="adminBannerPreviewImg" src="" alt="Banner Preview" class="hidden w-full h-auto max-h-36 object-cover rounded-xl border border-slate-200" />
+              <div id="adminBannerPlaceholder" class="py-6 text-center text-xs text-amber-700 bg-amber-50/70 border border-dashed border-amber-300 rounded-xl">
+                📢 ขณะนี้อยู่ในโหมด "พื้นที่ว่างเชิญชวนเช่าแบนเนอร์" (ยังไม่ได้ใส่รูปผู้เช่า)
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">ลิงก์เว็บไซต์ / เพจ / LINE ของผู้เช่า (เวลากดที่แบนเนอร์)</label>
+              <input type="url" id="settingLaptopBannerLink" placeholder="เช่น https://facebook.com/xxx หรือ https://line.me/ti/p/xxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono text-xs" />
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex justify-end">
+            <button
+              type="button"
+              onclick="saveShopSettings()"
+              class="bg-orange-600 hover:bg-orange-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition active:scale-95 cursor-pointer"
+            >
+              บันทึกการตั้งค่าแบนเนอร์ 🐾
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Payment & Shop Information -->
+      <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs max-w-2xl mx-auto space-y-6">
+        <div class="border-b border-slate-100 pb-4">
+          <h3 class="text-base sm:text-lg font-bold text-slate-900 font-heading">💳 ข้อมูลบัญชีรับเงินพร้อมเพย์ & ธนาคาร</h3>
+          <p class="text-xs text-slate-500">ข้อมูลและรูปภาพ QR Code นี้จะแสดงบนหน้าเว็บลูกค้าเพื่อให้ลูกค้าสแกนจ่ายเงิน</p>
+        </div>
+
+        <!-- Current QR Preview & Upload Card -->
+        <div class="bg-amber-50/70 p-4 sm:p-5 rounded-2xl border border-amber-200 flex flex-col sm:flex-row items-center gap-5">
+          <div class="relative shrink-0 text-center">
+            <img id="adminQrPreview" src="/images/shop-qr.png" alt="QR Code รับเงิน" class="w-32 h-32 object-contain rounded-2xl border-2 border-amber-300 bg-white shadow-sm p-1.5 mx-auto" />
+            <span class="inline-block text-[10px] text-amber-800 bg-amber-100 font-semibold px-2 py-0.5 rounded-full mt-1.5 border border-amber-200">รูปภาพ QR ปัจจุบัน</span>
+          </div>
+          <div class="text-xs text-slate-600 space-y-2 flex-1 text-center sm:text-left">
+            <div class="flex items-center justify-center sm:justify-start gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span class="font-bold text-emerald-800 text-sm">QR Code รับเงินของร้าน (PromptPay QR)</span>
+            </div>
+            <p class="text-slate-600 text-[11px] sm:text-xs leading-relaxed">
+              อัปโหลดรูปภาพ QR Code พร้อมเพย์ หรือรูป QR รับเงินจากแอปธนาคารของคุณ ลูกค้าจะเห็นและสามารถสแกนจ่ายเงินได้ทันที
+            </p>
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+              <input type="file" id="qrFileInput" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleAdminQrUpload(this)" />
+              <button
+                type="button"
+                onclick="document.getElementById('qrFileInput').click()"
+                id="btnUploadQr"
+                class="px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+              >
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>📷 อัปโหลดรูป QR Code ใหม่</span>
+              </button>
+              <button
+                type="button"
+                onclick="resetQrCodeToDefault()"
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition cursor-pointer"
+                title="กลับไปใช้รูป QR Code เริ่มต้นของระบบ"
+              >
+                รีเซ็ตเป็น QR เริ่มต้น
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="event.preventDefault(); saveShopSettings();" class="space-y-4 text-xs sm:text-sm">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ชื่อร้านค้า (Shop Name)</label>
+            <input type="text" id="settingShopName" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none" required />
+          </div>
+
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">คำโปรยร้านค้า (Subtitle)</label>
+            <input type="text" id="settingShopSubtitle" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">
+                หมายเลขพร้อมเพย์ (เบอร์โทร หรือ เลขบัตรประชาชน) <span class="text-rose-500">*</span>
+              </label>
+              <input type="text" id="settingPromptpayId" placeholder="เช่น 0809249673 หรือเลขพร้อมเพย์" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono text-xs sm:text-sm font-bold text-slate-900" required />
+              <p class="text-[11px] text-slate-500 mt-1">ใช้สำหรับสร้าง QR Code อัตโนมัติและตรวจสอบยอดโอน</p>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">
+                ชื่อบัญชีรับเงิน (ชื่อที่ลูกค้าเห็น) <span class="text-rose-500">*</span>
+              </label>
+              <input type="text" id="settingPromptpayName" placeholder="เช่น ณัฐพัชร์ กฤติณัฐธนชัย" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none text-xs sm:text-sm font-bold text-slate-900" required />
+              <p class="text-[11px] text-slate-500 mt-1">ชื่อเจ้าของบัญชีสำหรับแสดงให้ลูกค้าตรวจสอบความถูกต้อง</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">ธนาคาร</label>
+              <input type="text" id="settingBankName" placeholder="เช่น กสิกรไทย หรือ พร้อมเพย์" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">เลขที่บัญชีธนาคาร</label>
+              <input type="text" id="settingBankAcc" placeholder="เช่น 089-1-23456-7" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono" />
+            </div>
+          </div>
+
+          <!-- 4. Gemini AI Slip Verification API Keys -->
+          <div class="pt-4 border-t border-slate-100 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+              <label class="block font-semibold text-slate-700 text-xs sm:text-sm flex items-center gap-2">
+                <span>🤖 AI ตรวจสลิป (Google Gemini API Keys)</span>
+                <span id="geminiKeyStatusBadge" class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full border border-emerald-200">🟢 จำคีย์ในระบบแล้ว</span>
+              </label>
+              <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-[11px] text-orange-600 hover:underline inline-flex items-center gap-0.5 font-medium">
+                <span>ขอคีย์ฟรีที่ Google AI Studio</span> ↗
+              </a>
+            </div>
+
+            <div class="space-y-2">
+              <textarea
+                id="settingGeminiKeys"
+                rows="2"
+                placeholder="วางคีย์ที่นี่ (หากมีหลายคีย์ คั่นด้วยเครื่องหมายจุลภาค , เช่น AIzaSyA...,AQ.Ab8RN...)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono text-xs text-slate-800 placeholder-slate-400 bg-slate-50/50"
+              ></textarea>
+              
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <p class="text-[11px] text-slate-500 flex items-center gap-1">
+                  <span>💡 ระบบจำคีย์ถาวรในระบบและเบราว์เซอร์ ตรวจสลิปได้ฟรี 1,500 ครั้ง/วัน</span>
+                </p>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onclick="testGeminiApiKey()"
+                    id="btnTestGeminiKey"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition flex items-center gap-1 active:scale-95 cursor-pointer shadow-2xs"
+                  >
+                    <span>⚡ ทดสอบคีย์ AI</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="saveGeminiApiKeysOnly()"
+                    id="btnSaveGeminiKeyOnly"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition flex items-center gap-1 active:scale-95 cursor-pointer shadow-2xs"
+                  >
+                    <span>💾 บันทึกคีย์นี้</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 flex justify-end">
+            <button
+              type="submit"
+              class="bg-orange-600 hover:bg-orange-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition active:scale-95"
+            >
+              บันทึกการตั้งค่าทั้งหมด 🐾
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 4. Change Admin PIN Code -->
+      <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs max-w-2xl mx-auto space-y-5">
+        <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 font-heading flex items-center gap-2">
+              <span>🔐 เปลี่ยนรหัสผ่าน PIN แอดมิน (Admin PIN)</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">เปลี่ยนรหัสผ่านสำหรับเข้าสู่ระบบหลังบ้าน เพื่อความปลอดภัย</p>
+          </div>
+        </div>
+
+        <form onsubmit="event.preventDefault(); handleChangeAdminPin();" class="space-y-4 text-xs sm:text-sm" autocomplete="off">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">รหัส PIN ปัจจุบัน</label>
+            <div class="relative">
+              <input
+                type="password"
+                id="adminCurrentPinInput"
+                name="admin_curr_pin_val"
+                autocomplete="new-password"
+                data-lpignore="true"
+                data-form-type="other"
+                placeholder="กรอกรหัส PIN เดิม"
+                class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono text-sm"
+              />
+              <button
+                type="button"
+                onclick="toggleInputVisibility('adminCurrentPinInput')"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                title="แสดง/ซ่อนรหัส"
+              >
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">รหัส PIN ใหม่ (4-20 ตัว)</label>
+              <div class="relative">
+                <input
+                  type="password"
+                  id="adminNewPinInput"
+                  name="admin_new_pin_val"
+                  autocomplete="new-password"
+                  data-lpignore="true"
+                  data-form-type="other"
+                  placeholder="กรอกรหัสใหม่ที่ต้องการ"
+                  class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono text-sm"
+                  required
+                />
+                <button
+                  type="button"
+                  onclick="toggleInputVisibility('adminNewPinInput')"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                  title="แสดง/ซ่อนรหัส"
+                >
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">ยืนยันรหัส PIN ใหม่</label>
+              <div class="relative">
+                <input
+                  type="password"
+                  id="adminConfirmPinInput"
+                  name="admin_conf_pin_val"
+                  autocomplete="new-password"
+                  data-lpignore="true"
+                  data-form-type="other"
+                  placeholder="กรอกรหัสใหม่อีกครั้งให้ตรงกัน"
+                  class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none font-mono text-sm"
+                  required
+                />
+                <button
+                  type="button"
+                  onclick="toggleInputVisibility('adminConfirmPinInput')"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                  title="แสดง/ซ่อนรหัส"
+                >
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-500">
+            💡 รหัสผ่านสามารถตั้งเป็นตัวเลข (เช่น 1234, 888888) หรือตัวอักษรภาษาอังกฤษได้ตามที่คุณริชสะดวกครับ
+          </p>
+
+          <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span class="text-[11px] text-slate-400">💡 เมื่อเปลี่ยนสำเร็จ ระบบจะจดจำรหัสใหม่ทันที</span>
+            <button
+              type="submit"
+              id="adminChangePinBtn"
+              class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+            >
+              <i data-lucide="key" class="w-4 h-4 text-orange-400"></i>
+              <span>เปลี่ยนรหัส PIN ทันที 🔒</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 5. Two-Factor Authentication (2FA) with Google Authenticator -->
+      <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs max-w-2xl mx-auto space-y-5">
+        <div class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 font-heading flex items-center gap-2">
+              <span>🛡️ การยืนยันตัวตน 2 ขั้นตอน (2FA - Google Authenticator)</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">เพิ่มความปลอดภัยระดับสูง เมื่อเปิดใช้งานจะต้องกรอกรหัส 6 หลักจาก Google Authenticator ทุกครั้งที่เข้าสู่ระบบ</p>
+          </div>
+          <span id="twoFaStatusBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 self-start sm:self-auto">
+            ⚪ ยังไม่เปิดใช้งาน
+          </span>
+        </div>
+
+        <div class="space-y-4 text-xs sm:text-sm">
+          <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 text-slate-700 space-y-2">
+            <div class="flex items-start gap-2">
+              <span class="text-base">💡</span>
+              <p class="leading-relaxed">
+                การเปิดใช้ 2FA จะช่วยป้องกันระบบหลังบ้านของคุณจากการถูกสุ่มรหัสผ่าน PIN ได้อย่างสมบูรณ์ รองรับแอปพลิเคชัน <b>Google Authenticator</b>, <b>Microsoft Authenticator</b>, หรือแอป TOTP ใดๆ บนมือถือ
+              </p>
+            </div>
+          </div>
+
+          <!-- Inline 2FA Quick Activate Box (for users who already scanned into Authenticator) -->
+          <div id="inlineTwoFaBox" class="p-4 bg-orange-50/70 border border-orange-200 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="space-y-0.5 text-left">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <i data-lucide="smartphone" class="w-4 h-4 text-orange-600"></i>
+                <span>เชื่อมกับ Google Authenticator แล้วใช่ไหม? กรอกรหัส 6 หลักเพื่อเปิดใช้งานทันที:</span>
+              </div>
+              <p class="text-[11px] text-slate-500">ใส่ตัวเลข 6 หลักจากแอป Google Authenticator ในมือถือ เพื่อเปิดใช้งาน 2FA ทันทีโดยไม่ต้องสแกนใหม่</p>
+            </div>
+            <div class="flex items-center gap-2 w-full md:w-auto justify-end">
+              <input
+                type="text"
+                id="inlineTwoFaCodeInput"
+                maxlength="6"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                placeholder="000 000"
+                class="text-center font-mono font-bold text-base py-2 px-3 border-2 border-orange-300 rounded-xl focus:border-orange-500 focus:bg-white focus:outline-none w-32 tracking-widest bg-white shadow-xs text-slate-800"
+                oninput="this.value=this.value.replace(/\D/g,'').slice(0,6); if(this.value.length===6) confirmInlineTwoFaSetup();"
+                onkeydown="if(event.key==='Enter') confirmInlineTwoFaSetup();"
+              />
+              <button
+                type="button"
+                id="inlineTwoFaVerifyBtn"
+                onclick="confirmInlineTwoFaSetup()"
+                class="bg-orange-600 hover:bg-orange-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition active:scale-95 shadow-xs whitespace-nowrap cursor-pointer flex items-center gap-1.5"
+              >
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span>ยืนยันเปิดใช้งาน 🚀</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div id="twoFaActiveInfo" class="hidden text-xs text-emerald-700 font-medium flex items-center gap-1.5">
+              <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+              <span>ระบบหลังบ้านได้รับการปกป้องด้วยรหัส TOTP 6 หลักแล้ว</span>
+            </div>
+            <div id="twoFaInactiveInfo" class="text-xs text-slate-400">
+              กดปุ่มเพื่อเริ่มสแกน QR Code และเปิดใช้งาน 2FA
+            </div>
+
+            <div class="flex items-center gap-2">
+              <!-- Enable / Setup Button -->
+              <button
+                type="button"
+                id="openTwoFaSetupBtn"
+                onclick="openTwoFaSetupModal()"
+                class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition active:scale-95 cursor-pointer flex items-center justify-center gap-2 text-xs sm:text-sm"
+              >
+                <i data-lucide="qr-code" class="w-4 h-4"></i>
+                <span id="twoFaBtnLabel">เปิดใช้งาน 2FA / สแกน QR Code 📲</span>
+              </button>
+
+              <!-- Disable 2FA Button -->
+              <button
+                type="button"
+                id="disableTwoFaBtn"
+                onclick="disableTwoFactorAuth()"
+                class="hidden bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-4 py-2.5 rounded-xl transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 text-xs sm:text-sm"
+              >
+                <i data-lucide="shield-off" class="w-4 h-4"></i>
+                <span>ปิดใช้งาน 2FA</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 4: VISITOR ANALYTICS (DAILY & PER-VISITOR) -->
+    <!-- ============================================== -->
+    <div id="tabContent-analytics" class="hidden space-y-6">
+
+      <!-- Header & Quick Action -->
+      <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">📊</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 font-heading">
+              สถิติคนเข้าชมเว็บไซต์ (Visitor Analytics)
+            </h2>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            ตรวจเช็คจำนวนคนเข้าดูรายวัน จำนวนครั้งที่เข้าชม และรหัสประจำตัวของผู้เข้าชมแต่ละคน (Code แทนชื่อจริง)
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            onclick="loadAdminAnalytics()"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+          >
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>รีเฟรชข้อมูล</span>
+          </button>
+          <button
+            onclick="confirmResetAnalytics()"
+            class="px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200 transition flex items-center gap-1 cursor-pointer active:scale-95"
+            title="ล้างประวัติการเข้าชมทั้งหมด"
+          >
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">ล้างสถิติ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-slate-400 font-medium truncate">ผู้เข้าชมทั้งหมด (คน)</div>
+            <div id="statAnalyticsTotalUnique" class="text-xl sm:text-2xl font-black text-slate-900 font-heading">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="eye" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-slate-400 font-medium truncate">เปิดดูรวมทั้งหมด (ครั้ง)</div>
+            <div id="statAnalyticsTotalVisits" class="text-xl sm:text-2xl font-black text-slate-900 font-heading">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="calendar" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-slate-400 font-medium truncate">ผู้เข้าชมวันนี้ (คน)</div>
+            <div id="statAnalyticsTodayUnique" class="text-xl sm:text-2xl font-black text-emerald-600 font-heading">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <i data-lucide="activity" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-slate-400 font-medium truncate">เปิดดูวันนี้ (ครั้ง)</div>
+            <div id="statAnalyticsTodayVisits" class="text-xl sm:text-2xl font-black text-amber-600 font-heading">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 1: Daily Breakdown (วันไหนมีคนเข้าเท่าไหร่) -->
+      <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="calendar-days" class="w-5 h-5 text-orange-600"></i>
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 font-heading">
+                1. สถิติคนเข้าชมแยกตามวัน (วันไหนมีคนเข้ากี่คน / กี่ครั้ง)
+              </h3>
+              <p class="text-xs text-slate-500">ดูยอดคนเข้าชมและจำนวนครั้งที่เปิดดูในแต่ละวัน</p>
+            </div>
+          </div>
+          <span id="dailyStatsCountBadge" class="text-xs bg-slate-100 text-slate-600 font-bold px-2.5 py-0.5 rounded-full">
+            0 วัน
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 font-semibold bg-slate-50/70">
+                <th class="py-3 px-4 rounded-l-xl">วันที่ (Date)</th>
+                <th class="py-3 px-4 text-center">ผู้เข้าชมไม่ซ้ำ (คน)</th>
+                <th class="py-3 px-4 text-center">จำนวนครั้งที่เปิดดู (ครั้ง)</th>
+                <th class="py-3 px-4 text-right rounded-r-xl">เฉลี่ยต่อคน</th>
+              </tr>
+            </thead>
+            <tbody id="dailyStatsTableBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="4" class="py-8 text-center text-slate-400">กำลังโหลดข้อมูลสถิติ...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section 2: Visitor Codes & Visit Count (แต่ละคนเข้ากี่ครั้ง • รหัส Code แทนชื่อ) -->
+      <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="user-check" class="w-5 h-5 text-orange-600"></i>
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 font-heading">
+                2. รายชื่อผู้เข้าชม (แต่ละคนเข้ากี่ครั้ง • รหัส Code แทนชื่อ)
+              </h3>
+              <p class="text-xs text-slate-500">
+                แตะที่ปุ่ม <span class="text-orange-600 font-bold">"🔍 ดูประวัติ"</span> เพื่อดูว่า <b>"เขาเข้าวันไหนบ้าง และแต่ละวันเข้ากี่ครั้ง"</b>
+              </p>
+            </div>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+            <input
+              type="text"
+              id="visitorSearchInput"
+              oninput="filterVisitorList(this.value)"
+              placeholder="ค้นหารหัส เช่น USR-..."
+              class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 font-semibold bg-slate-50/70">
+                <th class="py-3 px-4 rounded-l-xl">รหัสผู้เข้าชม (Code แทนชื่อ)</th>
+                <th class="py-3 px-4">อุปกรณ์ที่ใช้</th>
+                <th class="py-3 px-4 text-center">เข้าชมทั้งหมด</th>
+                <th class="py-3 px-4 text-center">เข้าชมล่าสุด</th>
+                <th class="py-3 px-4 text-right rounded-r-xl">ดูประวัติรายวัน</th>
+              </tr>
+            </thead>
+            <tbody id="visitorsTableBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="5" class="py-8 text-center text-slate-400">กำลังโหลดรายชื่อผู้เข้าชม...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ============================================== -->
+  <!-- MODAL: VISITOR VISIT HISTORY DRILLDOWN          -->
+  <!-- ============================================== -->
+  <div id="visitorDetailModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">👤</span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900 font-heading flex items-center gap-2">
+              <span>ประวัติการเข้าชม</span>
+              <span id="modalVisitorCodeBadge" class="font-mono bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-lg text-xs font-black">USR-XXXX</span>
+            </h3>
+            <p id="modalVisitorDeviceText" class="text-xs text-slate-500 mt-0.5"></p>
+          </div>
+        </div>
+        <button onclick="closeVisitorDetailModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Quick Summary inside modal -->
+      <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+        <div>
+          <div class="text-[11px] text-slate-400 font-medium">เข้าชมรวมทั้งหมด</div>
+          <div id="modalVisitorTotalVisits" class="text-xl font-black text-orange-600 font-heading">0 ครั้ง</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-400 font-medium">เข้าชมล่าสุดเมื่อ</div>
+          <div id="modalVisitorLastSeen" class="text-xs font-bold text-slate-700 mt-1">-</div>
+        </div>
+      </div>
+
+      <!-- Daily Breakdown: เขาเข้าวันไหน และแต่ละวันเข้ากี่ครั้ง -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="calendar" class="w-4 h-4 text-orange-600"></i>
+            <span>สรุปว่าเขาเข้าวันไหนบ้าง & เข้ากี่ครั้ง</span>
+          </h4>
+          <span id="modalVisitorDaysCount" class="text-[11px] text-slate-500 font-semibold bg-slate-100 px-2 py-0.5 rounded-full"></span>
+        </div>
+
+        <div id="modalVisitorDailyList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex justify-end">
+        <button
+          onclick="closeVisitorDetailModal()"
+          class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-5 py-2.5 rounded-xl transition text-xs cursor-pointer active:scale-95"
+        >
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- MODAL: ADD / EDIT SNACK                        -->
+  <!-- ============================================== -->
+  <div id="snackModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="snackModalTitle" class="text-lg font-bold text-slate-900 font-heading">เพิ่มเมนูขนมใหม่ 🍰</h3>
+        <button onclick="closeSnackModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="snackForm" onsubmit="event.preventDefault(); handleSaveSnack();" class="space-y-4 text-xs sm:text-sm">
+        <input type="hidden" id="snackEditId" value="" />
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">ชื่อขนม <span class="text-red-500">*</span></label>
+          <input type="text" id="snackNameInput" required placeholder="เช่น บราวนี่หนึบช็อกโกแลตฟัดจ์" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ราคาขาย (บาท) <span class="text-red-500">*</span></label>
+            <div class="relative">
+              <input
+                type="text"
+                inputmode="numeric"
+                id="snackPriceInput"
+                required
+                placeholder="เช่น 50"
+                oninput="handlePriceInput(this); updateSnackModalProfitPreview();"
+                class="w-full px-3.5 py-2.5 pr-12 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none font-bold text-orange-600 text-base"
+              />
+              <span class="absolute right-3.5 top-3 text-slate-400 text-xs pointer-events-none select-none">บาท</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">ราคาขายหน้าร้าน</p>
+          </div>
+
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ต้นทุน (บาท) <span class="text-rose-500">*</span></label>
+            <div class="relative">
+              <input
+                type="text"
+                inputmode="numeric"
+                id="snackCostInput"
+                placeholder="เช่น 30"
+                oninput="handlePriceInput(this); updateSnackModalProfitPreview();"
+                class="w-full px-3.5 py-2.5 pr-12 rounded-xl border border-slate-200 focus:ring-2 focus:ring-rose-500 focus:outline-none font-bold text-rose-600 text-base"
+              />
+              <span class="absolute right-3.5 top-3 text-slate-400 text-xs pointer-events-none select-none">บาท</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">ต้นทุนวัตถุดิบ/ชิ้น</p>
+          </div>
+
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">หน่วยนับ</label>
+            <input type="text" id="snackUnitInput" value="ชิ้น" placeholder="ชิ้น, อัน, กล่อง" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none" />
+            <p class="text-[10px] text-slate-400 mt-1">เช่น ชิ้น, กล่อง, ถุง</p>
+          </div>
+        </div>
+
+        <!-- Live Profit Calculation Preview -->
+        <div id="snackProfitPreviewBox" class="bg-emerald-50/80 border border-emerald-200/90 rounded-2xl p-3 flex items-center justify-between transition">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-500 font-medium">คำนวณกำไรต่อหน่วย:</div>
+              <div id="snackModalProfitText" class="text-xs sm:text-sm font-bold text-emerald-700">กำไร 0 บาท (0%)</div>
+            </div>
+          </div>
+          <span class="text-[10px] sm:text-[11px] text-emerald-800 bg-white/90 px-2.5 py-1 rounded-xl border border-emerald-100 font-medium shadow-2xs">
+            ราคาขาย - ต้นทุน
+          </span>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">คำอธิบายขนม (ความอร่อย/วัตถุดิบ)</label>
+          <textarea id="snackDescInput" rows="2" placeholder="เช่น เนื้อฟัดจ์เข้มข้น ดาร์กช็อกโกแลตแท้ 70% หวานน้อย" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none"></textarea>
+        </div>
+
+        <!-- Custom Image (Admin กำหนดรูปภาพเองได้) -->
+        <div class="bg-amber-50/60 p-4 rounded-2xl border border-amber-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-amber-950 flex items-center gap-1.5">
+              <span>📸 รูปภาพขนม (Admin กำหนดเองได้)</span>
+            </label>
+            <span class="text-[10px] text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md font-medium">อัปโหลดไฟล์ หรือใส่ลิงก์</span>
+          </div>
+
+          <div class="space-y-2">
+            <div>
+              <span class="text-[11px] text-slate-600 block mb-1">1. อัปโหลดรูปภาพจากคอมพิวเตอร์:</span>
+              <input
+                type="file"
+                id="snackImageFileInput"
+                accept="image/*"
+                class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-orange-600 file:text-white hover:file:bg-orange-700 cursor-pointer"
+                onchange="previewSnackFile(this.files[0])"
+              />
+            </div>
+
+            <div class="pt-1">
+              <span class="text-[11px] text-slate-600 block mb-1">2. หรือใส่ลิงก์ URL รูปภาพ:</span>
+              <input
+                type="url"
+                id="snackImageUrlInput"
+                placeholder="https://..."
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-orange-500 focus:outline-none text-xs"
+                oninput="previewSnackUrl(this.value)"
+              />
+            </div>
+
+            <!-- Preview Thumbnail -->
+            <div class="pt-2 text-center">
+              <span class="text-[11px] text-slate-400 block mb-1">ตัวอย่างรูปภาพที่จะแสดงในหน้าร้าน:</span>
+              <img id="snackImagePreview" src="https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=400" class="w-36 h-28 object-cover rounded-2xl mx-auto border-2 border-white shadow-md" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Availability Toggle -->
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="snackAvailableInput" checked class="w-4 h-4 text-orange-600 rounded border-slate-300 focus:ring-orange-500 cursor-pointer" />
+          <label for="snackAvailableInput" class="font-semibold text-slate-700 cursor-pointer text-xs sm:text-sm">เปิดจำหน่ายเมนูนี้บนหน้าร้าน</label>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeSnackModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold transition">
+            ยกเลิก
+          </button>
+          <button type="submit" id="saveSnackSubmitBtn" class="bg-orange-600 hover:bg-orange-700 text-white font-bold px-6 py-2 rounded-xl shadow-md transition active:scale-95">
+            บันทึกเมนูขนม 🍰
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- MODAL: ZOOM SLIP & VERIFICATION DETAILS        -->
+  <!-- ============================================== -->
+  <div id="slipDetailModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 font-heading">ตรวจสอบสลิปการโอนเงิน 📄</h3>
+          <p id="slipModalOrderSub" class="text-xs text-slate-500">ออเดอร์: -</p>
+        </div>
+        <button onclick="closeSlipDetailModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+        <!-- Slip Image -->
+        <div class="bg-slate-100 p-2 rounded-2xl border border-slate-200 text-center min-h-[280px] flex items-center justify-center relative overflow-hidden">
+          <img id="slipModalImg" src="" alt="Full Slip" class="max-h-96 w-auto mx-auto rounded-xl object-contain shadow-sm" />
+          <div id="slipModalImgFallback" class="hidden flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mb-3 mx-auto shadow-xs">
+              <i data-lucide="shield-check" class="w-8 h-8 text-emerald-600"></i>
+            </div>
+            <p class="font-extrabold text-slate-800 text-sm">สลิปได้รับการตรวจสอบ 100%</p>
+            <p class="text-xs text-slate-500 mt-1 max-w-xs leading-relaxed">ข้อมูลยอดเงิน, วันเวลา, ธนาคาร และ QR Code ได้รับการยืนยันและบันทึกใน Cloud เรียบร้อย</p>
+            <span class="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+              <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+              <span>AI & BOT Standard ผ่านสมบูรณ์</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Details -->
+        <div class="space-y-3 text-xs">
+          <!-- Status Banner -->
+          <div id="slipModalStatusBanner" class="p-3.5 rounded-2xl border font-bold"></div>
+
+          <!-- Breakdown -->
+          <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
+            <div class="flex justify-between">
+              <span class="text-slate-500">ยอดที่สั่งซื้อ:</span>
+              <span id="slipModalExpected" class="font-bold text-slate-800">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">ต้นทุนรวมออเดอร์:</span>
+              <span id="slipModalCost" class="font-semibold text-rose-600">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">กำไรสุทธิออเดอร์:</span>
+              <span id="slipModalProfit" class="font-bold text-emerald-700">-</span>
+            </div>
+            <div class="flex justify-between pt-1 border-t border-slate-100">
+              <span class="text-slate-500">ยอดที่ AI ตรวจพบ:</span>
+              <span id="slipModalDetected" class="font-bold text-orange-600">-</span>
+            </div>
+            <div class="flex justify-between pt-2 border-t border-slate-200">
+              <span class="text-slate-500">วันที่โอนในสลิป:</span>
+              <span id="slipModalDate" class="font-bold text-emerald-700">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">ธนาคาร:</span>
+              <span id="slipModalBank" class="font-semibold text-slate-800">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">ผู้โอน:</span>
+              <span id="slipModalSender" class="text-slate-800">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">เลขอ้างอิง:</span>
+              <span id="slipModalRef" class="font-mono text-slate-800">-</span>
+            </div>
+            <div class="flex justify-between pt-1 border-t border-slate-200">
+              <span class="text-slate-500">QR Code ในสลิป:</span>
+              <span id="slipModalQr" class="font-semibold text-blue-700 text-[11px] truncate max-w-[160px]">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">การตรวจสลิปซ้ำ:</span>
+              <span id="slipModalDuplicate" class="font-bold text-emerald-700 text-[11px]">✓ ผ่าน (ไม่พบการใช้ซ้ำ)</span>
+            </div>
+            <div class="flex justify-between items-center pt-1 border-t border-slate-100">
+              <span class="text-slate-500">📱 อุปกรณ์ที่ใช้สั่ง:</span>
+              <span id="slipModalDevice" class="font-bold text-slate-800 text-[11px] bg-slate-100 px-2 py-0.5 rounded-md">-</span>
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="space-y-2 pt-2">
+            <span class="text-[11px] text-slate-500 block font-semibold">ยืนยันสลิป / จัดการสถานะออเดอร์นี้:</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="quickUpdateStatus('verified')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-xs transition shadow-sm flex items-center gap-1.5 active:scale-95 cursor-pointer">
+                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                <span>✅ ยืนยันสลิปถูกต้อง</span>
+              </button>
+              <button onclick="quickUpdateStatus('preparing')" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs transition cursor-pointer">
+                👨‍🍳 กำลังเตรียมขนม
+              </button>
+              <button onclick="quickUpdateStatus('prepared')" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs transition cursor-pointer">
+                🍰 เตรียมขนมเสร็จแล้ว
+              </button>
+              <button onclick="quickUpdateStatus('delivered')" class="px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs transition cursor-pointer">
+                🚚 ส่งมอบแล้ว
+              </button>
+              <button onclick="quickUpdateStatus('cancelled')" class="px-3 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl font-semibold text-xs transition cursor-pointer">
+                ยกเลิก
+              </button>
+              <button type="button" onclick="deleteSingleOrder(currentActiveOrderId)" class="px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-1 active:scale-95 ml-auto">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>🗑️ ลบออเดอร์นี้</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2FA Setup Modal (Google Authenticator TOTP) -->
+  <div id="twoFaSetupModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 space-y-5 my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 font-heading">
+              ตั้งค่า 2FA Google Authenticator 📲
+            </h3>
+            <p class="text-xs text-slate-500">ผูกบัญชีเพื่อเพิ่มความปลอดภัยระดับสูงสุด</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeTwoFaSetupModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs sm:text-sm">
+        <!-- Step 1 instructions -->
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 font-bold text-slate-800">
+            <span class="w-5 h-5 rounded-full bg-orange-500 text-white text-[11px] flex items-center justify-center font-bold">1</span>
+            <span>เปิดแอป Google Authenticator แล้วสแกน QR Code</span>
+          </div>
+          <p class="text-slate-500 text-[11px] pl-7">
+            เปิดแอป Google Authenticator หรือ TOTP บนมือถือ แล้วกดเครื่องหมาย + เพื่อสแกน QR Code ด้านล่างนี้:
+          </p>
+          
+          <!-- QR Code Display Box -->
+          <div class="bg-slate-50 p-4 rounded-2xl border-2 border-dashed border-orange-200 text-center space-y-2">
+            <div id="twoFaQrLoading" class="py-12 flex flex-col items-center justify-center gap-2">
+              <span class="inline-block w-6 h-6 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></span>
+              <span class="text-xs text-slate-400 font-medium">กำลังสร้างรหัส QR Code...</span>
+            </div>
+            <img id="twoFaQrImage" src="" alt="Google Authenticator QR Code" class="hidden mx-auto w-56 h-56 rounded-xl shadow-xs bg-white p-2 border border-slate-200 object-contain" />
+            
+            <div id="twoFaManualKeyBox" class="hidden pt-1">
+              <span class="text-[11px] text-slate-400 block mb-1">หรือกรอกรหัสลับด้วยตัวเอง (Secret Key):</span>
+              <div class="flex items-center justify-center gap-1.5">
+                <code id="twoFaSecretKeyText" class="font-mono text-xs font-bold text-orange-700 bg-white px-2.5 py-1.5 rounded-lg border border-orange-200 select-all tracking-wider"></code>
+                <button type="button" onclick="copyTwoFaSecretKey()" class="p-1.5 bg-white hover:bg-orange-50 text-slate-600 hover:text-orange-600 border border-slate-200 rounded-lg transition cursor-pointer" title="คัดลอก Secret Key">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2 text-center">
+              <button type="button" onclick="openTwoFaSetupModal(true)" class="text-[11px] text-slate-500 hover:text-orange-600 hover:underline transition cursor-pointer inline-flex items-center justify-center gap-1">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>สแกนไม่ติด หรือต้องการสร้าง QR Code ใหม่ คลิกที่นี่</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2 instructions -->
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-2 font-bold text-slate-800">
+            <span class="w-5 h-5 rounded-full bg-orange-500 text-white text-[11px] flex items-center justify-center font-bold">2</span>
+            <span>กรอกรหัส 6 หลักจากแอป เพื่อยืนยัน</span>
+          </div>
+          <p class="text-slate-500 text-[11px] pl-7">
+            ใส่รหัส 6 หลักที่ปรากฏใน Google Authenticator เพื่อยืนยันว่าการจับคู่สำเร็จ:
+          </p>
+
+          <div class="pl-7 pt-1">
+            <input
+              type="text"
+              id="twoFaSetupConfirmCode"
+              maxlength="6"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              placeholder="000 000"
+              class="w-full text-center text-xl font-bold tracking-widest py-2.5 px-4 bg-orange-50/50 rounded-xl border-2 border-orange-300 focus:border-orange-500 focus:bg-white focus:outline-none transition font-mono text-slate-900"
+              oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6); if(this.value.length === 6) confirmTwoFaSetup();"
+              onkeydown="if(event.key==='Enter') confirmTwoFaSetup();"
+            />
+            <p id="twoFaSetupError" class="text-xs text-red-500 font-semibold mt-1 min-h-[1rem]"></p>
+          </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onclick="closeTwoFaSetupModal()"
+            class="px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold transition cursor-pointer text-xs sm:text-sm"
+          >
+            ยกเลิก
+          </button>
+          <button
+            type="button"
+            id="confirmTwoFaSetupBtn"
+            onclick="confirmTwoFaSetup()"
+            class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition active:scale-95 cursor-pointer flex items-center gap-1.5 text-xs sm:text-sm"
+          >
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>ยืนยันและเปิดใช้งาน 2FA 🔒</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin.js?v=3.3.1"></script>
+</body>
+</html>
