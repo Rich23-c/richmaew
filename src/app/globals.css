@@ -36,3 +36,70 @@ h4,
   background-color: #0a0a0a;
   color: #ffffff;
 }
+
+@keyframes perler-intro-orbit {
+  0% {
+    transform: rotate(0deg) scale(0.92);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  72% {
+    transform: rotate(360deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(405deg) scale(0.18);
+    opacity: 0.9;
+  }
+}
+
+@keyframes perler-intro-node-pop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.25);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes perler-intro-ring-progress {
+  0% {
+    stroke-dashoffset: 628;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes perler-intro-core-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.animate-intro-orbit {
+  animation: perler-intro-orbit 2.2s cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+}
+
+.animate-intro-node-pop {
+  opacity: 0;
+  animation: perler-intro-node-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-intro-ring {
+  stroke-dasharray: 628;
+  stroke-dashoffset: 628;
+  animation: perler-intro-ring-progress 2.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-intro-core {
+  animation: perler-intro-core-pulse 0.65s ease-in-out infinite;
+}

@@ -6,10 +6,12 @@ import { useCallback, useEffect, useState } from "react";
 import AuthModal from "@/components/AuthModal";
 import CircularTutorial from "@/components/CircularTutorial";
 import GallerySection from "@/components/GallerySection";
+import IntroOverlay from "@/components/IntroOverlay";
 import PegboardScanner from "@/components/PegboardScanner";
 import type { BeadCounts, PostRecord, PublicUser } from "@/lib/types";
 
 export default function HomePage() {
+  const [introDone, setIntroDone] = useState(false);
   const [user, setUser] = useState<PublicUser | null>(null);
   const [posts, setPosts] = useState<PostRecord[]>([]);
   const [authModal, setAuthModal] = useState<{ open: boolean; mode: "login" | "register" }>({
@@ -53,8 +55,13 @@ export default function HomePage() {
     loadPosts();
   };
 
+  const handleIntroComplete = useCallback(() => {
+    setIntroDone(true);
+  }, []);
+
   return (
     <div className="min-h-screen bg-white text-neutral-950">
+      {!introDone && <IntroOverlay onComplete={handleIntroComplete} />}
       {/* Monochrome Minimal Navbar */}
       <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
