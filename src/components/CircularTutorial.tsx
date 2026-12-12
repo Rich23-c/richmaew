@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface TutorialStep {
   step: number;
@@ -141,8 +141,64 @@ function StepIllustration({ type }: { type: TutorialStep["visualType"] }) {
 
 export default function CircularTutorial() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isIntroSpinning, setIsIntroSpinning] = useState(true);
   const current = TUTORIAL_STEPS[activeIndex];
   const total = TUTORIAL_STEPS.length;
+
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+
+    const unlockScroll = () => {
+      window.removeEventListener("keydown", blockScrollKeys);
+      window.removeEventListener("wheel", blockWheelTouch);
+      window.removeEventListener("touchmove", blockWheelTouch);
+      body.style.position = "";
+      body.style.top = "";
+      body.style.left = "";
+      body.style.right = "";
+      body.style.width = "";
+      body.style.touchAction = "";
+      html.style.overflow = "auto";
+      body.style.overflow = "auto";
+    };
+
+    const blockScrollKeys = (e: KeyboardEvent) => {
+      if (["Space", "ArrowDown", "ArrowUp", "PageDown", "PageUp", "End", "Home"].includes(e.code)) {
+        e.preventDefault();
+      }
+    };
+
+    const blockWheelTouch = (e: Event) => {
+      e.preventDefault();
+    };
+
+    // 1. Lock scroll immediately while Circular Step Index auto-rotates 360° on load
+    window.scrollTo(0, 0);
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = "0";
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    body.style.touchAction = "none";
+
+    window.addEventListener("keydown", blockScrollKeys, { passive: false });
+    window.addEventListener("wheel", blockWheelTouch, { passive: false });
+    window.addEventListener("touchmove", blockWheelTouch, { passive: false });
+
+    // 2. Step highlight subtly during the 360° loop and land back at Step 1, then unlock scroll
+    const finishTimer = window.setTimeout(() => {
+      setIsIntroSpinning(false);
+      unlockScroll();
+    }, 2250);
+
+    return () => {
+      window.clearTimeout(finishTimer);
+      unlockScroll();
+    };
+  }, []);
 
   const goPrev = () => setActiveIndex((prev) => (prev - 1 + total) % total);
   const goNext = () => setActiveIndex((prev) => (prev + 1) % total);
@@ -150,77 +206,94 @@ export default function CircularTutorial() {
   return (
     <section
       id="tutorial"
-      className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-16"
+      className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-10"
       aria-label="สารบัญขั้นตอนการทำเม็ดบีดรีดร้อน"
     >
-      <div className="mb-10 flex flex-col items-center text-center">
+      <div className="mb-6 flex flex-col items-center text-center sm:mb-8">
         <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3.5 py-1 text-xs font-medium tracking-wide text-neutral-700">
-          <span className="h-2 w-2 rounded-full bg-neutral-950" />
-          สารบัญขั้นตอนแบบวงกลม • กดเลือกแต่ละจุดเพื่อดูวิธีทำ
+          <span
+            className={`h-2 w-2 rounded-full bg-neutral-950 ${
+              isIntroSpinning ? "animate-ping" : ""
+            }`}
+          />
+          {isIntroSpinning
+            ? "กำลังหมุนวงกลมสารบัญเปิดตัวครบ 1 รอบ (360°)..."
+            : "สารบัญขั้นตอนแบบวงกลม • กดเลือกแต่ละจุดเพื่อดูวิธีทำ"}
         </span>
-        <h2 className="mt-4 font-heading text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
+        <h2 className="mt-3 font-heading text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
           วิธีทำเม็ดบีดรีดร้อน (Iron-on Perler Beads)
         </h2>
-        <p className="mt-2 max-w-xl text-sm text-neutral-600">
+        <p className="mt-1.5 max-w-xl text-sm text-neutral-600">
           คลิกจุดวงกลมรอบวงแหวนตั้งแต่ขั้นตอนที่ 1 ถึง {total} เพื่อดูลำดับการวางและเทคนิคการรีดให้เม็ดบีดหลอมเรียบเนียน
         </p>
       </div>
 
       {/* Centered Large Circular Menu */}
       <div className="flex flex-col items-center justify-center">
-        <div className="relative flex h-[340px] w-[340px] items-center justify-center sm:h-[470px] sm:w-[470px]">
+        <div className="relative flex h-[340px] w-[340px] items-center justify-center sm:h-[460px] sm:w-[460px]">
           {/* Outer Circular Bead Track Ring */}
           <div className="pointer-events-none absolute inset-6 rounded-full border border-dashed border-neutral-300 sm:inset-10" />
           <div className="pointer-events-none absolute inset-12 rounded-full border border-neutral-200 sm:inset-16" />
 
-          {/* Orbital Step Bead Nodes (No "B" in center) */}
-          {TUTORIAL_STEPS.map((item, idx) => {
-            const angleDeg = -90 + (360 / total) * idx;
-            const angleRad = (angleDeg * Math.PI) / 180;
-            // Position as percentage from center (radius ~43%)
-            const radiusPct = 42.5;
-            const leftPct = 50 + radiusPct * Math.cos(angleRad);
-            const topPct = 50 + radiusPct * Math.sin(angleRad);
-            const isActive = idx === activeIndex;
+          {/* Rotating Orbital Ring Container (Spins 360° automatically on load, then rests cleanly) */}
+          <div
+            data-circular-intro={isIntroSpinning ? "spinning" : "idle"}
+            className={`absolute inset-0 z-20 ${isIntroSpinning ? "animate-circular-spin" : ""}`}
+          >
+            {/* Orbital Step Bead Nodes (No "B" in center) */}
+            {TUTORIAL_STEPS.map((item, idx) => {
+              const angleDeg = -90 + (360 / total) * idx;
+              const angleRad = (angleDeg * Math.PI) / 180;
+              const radiusPct = 42.5;
+              const leftPct = 50 + radiusPct * Math.cos(angleRad);
+              const topPct = 50 + radiusPct * Math.sin(angleRad);
+              const isActive = idx === activeIndex;
 
-            return (
-              <button
-                key={item.step}
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                aria-current={isActive ? "step" : undefined}
-                aria-label={`ขั้นตอนที่ ${item.step}: ${item.title}`}
-                className={`group absolute z-20 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-1 focus:outline-none`}
-              >
-                <span
-                  className={`flex h-11 w-11 items-center justify-center rounded-full border-2 font-heading text-sm font-bold tabular-nums transition-all sm:h-14 sm:w-14 sm:text-base ${
-                    isActive
-                      ? "scale-110 border-neutral-950 bg-neutral-950 text-white shadow-[0_10px_28px_-8px_rgba(10,10,10,0.45)]"
-                      : "border-neutral-900 bg-white text-neutral-900 hover:scale-105 hover:bg-neutral-100"
-                  }`}
+              return (
+                <button
+                  key={item.step}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+                  aria-current={isActive ? "step" : undefined}
+                  aria-label={`ขั้นตอนที่ ${item.step}: ${item.title}`}
+                  className="group absolute flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center focus:outline-none"
                 >
-                  <span className="flex flex-col items-center leading-none">
-                    <span>{item.step}</span>
+                  <span
+                    className={`flex flex-col items-center gap-1 ${
+                      isIntroSpinning ? "animate-circular-counter" : ""
+                    }`}
+                  >
                     <span
-                      className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
-                        isActive ? "bg-white" : "bg-neutral-300 group-hover:bg-neutral-900"
+                      className={`flex h-11 w-11 items-center justify-center rounded-full border-2 font-heading text-sm font-bold tabular-nums transition-all sm:h-14 sm:w-14 sm:text-base ${
+                        isActive
+                          ? "scale-110 border-neutral-950 bg-neutral-950 text-white shadow-[0_10px_28px_-8px_rgba(10,10,10,0.45)]"
+                          : "border-neutral-900 bg-white text-neutral-900 hover:scale-105 hover:bg-neutral-100"
                       }`}
-                    />
+                    >
+                      <span className="flex flex-col items-center leading-none">
+                        <span>{item.step}</span>
+                        <span
+                          className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
+                            isActive ? "bg-white" : "bg-neutral-300 group-hover:bg-neutral-900"
+                          }`}
+                        />
+                      </span>
+                    </span>
+                    <span
+                      className={`hidden whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium transition sm:block ${
+                        isActive
+                          ? "border-neutral-950 bg-neutral-950 text-white"
+                          : "border-neutral-200 bg-white/95 text-neutral-600 group-hover:border-neutral-400 group-hover:text-neutral-950"
+                      }`}
+                    >
+                      {item.shortLabel}
+                    </span>
                   </span>
-                </span>
-                <span
-                  className={`hidden whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium transition sm:block ${
-                    isActive
-                      ? "border-neutral-950 bg-neutral-950 text-white"
-                      : "border-neutral-200 bg-white/95 text-neutral-600 group-hover:border-neutral-400 group-hover:text-neutral-950"
-                  }`}
-                >
-                  {item.shortLabel}
-                </span>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
 
           {/* Center Detail Circle (Clean Step Content, Zero Letter B) */}
           <div className="relative z-10 flex h-[205px] w-[205px] flex-col items-center justify-center rounded-full border border-neutral-200 bg-white p-4 text-center shadow-[0_20px_50px_-24px_rgba(0,0,0,0.18)] sm:h-[275px] sm:w-[275px] sm:p-7">

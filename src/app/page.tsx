@@ -6,12 +6,10 @@ import { useCallback, useEffect, useState } from "react";
 import AuthModal from "@/components/AuthModal";
 import CircularTutorial from "@/components/CircularTutorial";
 import GallerySection from "@/components/GallerySection";
-import IntroOverlay from "@/components/IntroOverlay";
 import PegboardScanner from "@/components/PegboardScanner";
 import type { BeadCounts, PostRecord, PublicUser } from "@/lib/types";
 
 export default function HomePage() {
-  const [introDone, setIntroDone] = useState(false);
   const [user, setUser] = useState<PublicUser | null>(null);
   const [posts, setPosts] = useState<PostRecord[]>([]);
   const [authModal, setAuthModal] = useState<{ open: boolean; mode: "login" | "register" }>({
@@ -55,13 +53,8 @@ export default function HomePage() {
     loadPosts();
   };
 
-  const handleIntroComplete = useCallback(() => {
-    setIntroDone(true);
-  }, []);
-
   return (
     <div className="min-h-screen bg-white text-neutral-950">
-      {!introDone && <IntroOverlay onComplete={handleIntroComplete} />}
       {/* Monochrome Minimal Navbar */}
       <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -135,37 +128,18 @@ export default function HomePage() {
       </header>
 
       <main>
-        {/* Minimal Monochrome Hero */}
-        <section className="border-b border-neutral-200 bg-white py-10 sm:py-14">
+        {/* Minimal Monochrome Hero (Compact so Circular Step Index sits centered above the fold) */}
+        <section className="border-b border-neutral-200 bg-white py-5 sm:py-7">
           <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-            <div className="mx-auto mb-5 flex items-center justify-center gap-2">
-              <span className="h-3 w-3 rounded-full bg-neutral-950" />
-              <span className="h-3 w-3 rounded-full border-2 border-neutral-950" />
-              <span className="h-3 w-3 rounded-full bg-neutral-400" />
-            </div>
-            <h1 className="font-heading text-3xl font-bold tracking-tight text-neutral-950 sm:text-5xl">
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-neutral-950 sm:text-4xl">
               ศิลปะเม็ดบีดรีดร้อน
-              <span className="mt-1 block font-normal text-neutral-500">
+              <span className="mt-0.5 block text-base font-normal text-neutral-500 sm:text-xl">
                 Minimalist Monochrome Perler Beads
               </span>
             </h1>
-            <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-neutral-600 sm:text-base">
-              เรียนรู้วิธีวางและรีดเม็ดบีดทีละขั้นตอนผ่านเมนูวงกลม สแกนวิเคราะห์จำนวนเม็ดบีดบนถาด Pegboard ด้วยระบบประมวลผลภาพ และแบ่งปันแพทเทิร์นกับชุมชน
+            <p className="mx-auto mt-2 max-w-2xl text-xs leading-relaxed text-neutral-600 sm:text-sm">
+              เรียนรู้วิธีวางและรีดเม็ดบีดผ่านสารบัญวงกลม 6 ขั้นตอน สแกนวิเคราะห์ถาด Pegboard และแบ่งปันแพทเทิร์นกับชุมชน
             </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <a
-                href="#tutorial"
-                className="rounded-full bg-neutral-950 px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
-              >
-                เริ่มดูวิธีทำ 6 ขั้นตอน
-              </a>
-              <a
-                href="#scanner"
-                className="rounded-full border border-neutral-300 bg-white px-6 py-2.5 text-xs font-semibold text-neutral-900 transition hover:bg-neutral-100"
-              >
-                ทดลองสแกนถาดเม็ดบีด
-              </a>
-            </div>
           </div>
         </section>
 
