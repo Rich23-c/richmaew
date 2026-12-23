@@ -2,6 +2,11 @@
 
 import { Bot, KeyRound, MessageCircle, Send, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import {
+  buildGeminiSystemInstruction,
+  parseAIResponse,
+  sanitizePlainText,
+} from "@/lib/aiEngine";
 import { BEAD_COLOR_MAP } from "@/lib/perlerData";
 import type { AiChatMessage, BeadPattern } from "@/lib/types";
 
@@ -11,7 +16,6 @@ interface AiDesignerChatProps {
 }
 
 const CHAT_STORAGE_KEY = "perler3d_ai_chat_v1";
-const APIKEY_STORAGE_KEY = "perler3d_gemini_key_v1";
 
 const QUICK_PROMPTS = [
   "ออกแบบลายหัวใจพาสเทล 15x15",
@@ -55,7 +59,8 @@ export default function AiDesignerChat({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [showKeyInput, setShowKeyInput] = useState(false);
-  const [geminiKey, setGeminiKey] = useState("");
+  // Session-only volatile state: never persisted to localStorage or sent to our backend server
+  const [clientGeminiKey, setClientGeminiKey] = useState("");
   const [messages, setMessages] = useState<AiChatMessage[]>([
     {
       id: "welcome",
@@ -77,8 +82,6 @@ export default function AiDesignerChat({
           setMessages(parsed);
         }
       }
-      const savedKey = localStorage.getItem(APIKEY_STORAGE_KEY);
-      if (savedKey) setGeminiKey(savedKey);
     } catch {}
   }, []);
 
@@ -90,7 +93,7 @@ export default function AiDesignerChat({
   }, [messages, open]);
 
   const sendPrompt = async (promptText: string) => {
-    const clean = promptText.trim();
+    const clean = sanitizePlainText(promptText, 500);
     if (!clean || loading) return;
 
     const userMsg: AiChatMessage = {
@@ -105,13 +108,65 @@ export default function AiDesignerChat({
     setLoading(true);
 
     try {
+      const trimmedKey = clientGeminiKey.trim();
+      if (trimmedKey) {
+        // Call Gemini API directly from browser using temporary key (never sent to backend server)
+        const contents = [
+          ...messages.slice(-6).map((m) => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: sanitizePlainText(m.text, 600) }],
+          })),
+          { role: "user", parts: [{ text: clean }] },
+        ];
+        const directRes = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": trimmedKey,
+            },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: buildGeminiSystemInstruction(currentPattern) }],
+              },
+              contents,
+              generationConfig: { temperature: 0.65, maxOutputTokens: 2048 },
+            }),
+          }
+        );
+
+        if (directRes.ok) {
+          const data = await directRes.json();
+          const rawText =
+            data?.candidates?.[0]?.content?.parts
+              ?.map((p: { text?: string }) => p.text || "")
+              .join("\n") || "";
+          if (rawText.trim()) {
+            const parsed = parseAIResponse(rawText);
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `a-${Date.now()}`,
+                role: "assistant",
+                mode: "gemini",
+                text: parsed.replyText,
+                pattern: parsed.pattern || undefined,
+                createdAt: new Date().toISOString(),
+              },
+            ]);
+            return;
+          }
+        }
+      }
+
+      // Serverless Backend Function (/api/ai-design uses server .env GEMINI_API_KEY or built-in Demo AI)
       const res = await fetch("/api/ai-design", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: clean,
           currentPattern,
-          apiKey: geminiKey.trim() || undefined,
           history: messages.slice(-6).map((m) => ({ role: m.role, text: m.text })),
         }),
       });
@@ -120,7 +175,7 @@ export default function AiDesignerChat({
         id: `a-${Date.now()}`,
         role: "assistant",
         mode: json.mode === "gemini" ? "gemini" : "demo",
-        text: json.replyText || json.error || "ไม่สามารถสร้างลายได้",
+        text: sanitizePlainText(String(json.replyText || json.error || "ไม่สามารถสร้างลายได้"), 2000),
         pattern: json.pattern || undefined,
         createdAt: new Date().toISOString(),
       };
@@ -177,7 +232,9 @@ export default function AiDesignerChat({
                     Perler AI Designer
                   </h3>
                   <p className="text-[11px] font-medium text-slate-600">
-                    {geminiKey.trim() ? "โหมด: Gemini API" : "โหมด: Demo / Mock AI (พร้อมใช้งาน)"}
+                    {clientGeminiKey.trim()
+                      ? "โหมด: Gemini API (ชั่วคราวฝั่งเบราว์เซอร์)"
+                      : "โหมด: Demo / Mock AI (หรือ Server .env)"}
                   </p>
                 </div>
               </div>
@@ -186,8 +243,8 @@ export default function AiDesignerChat({
                 <button
                   type="button"
                   onClick={() => setShowKeyInput((v) => !v)}
-                  title="ตั้งค่า Gemini API Key (ไม่บังคับ)"
-                  aria-label="ตั้งค่า Gemini API Key"
+                  title="กรอก Gemini API Key ชั่วคราวฝั่ง Client"
+                  aria-label="กรอก Gemini API Key ชั่วคราว"
                   className="cursor-pointer rounded-xl p-2 text-slate-700 hover:bg-slate-100"
                 >
                   <KeyRound className="h-4 w-4" />
@@ -224,23 +281,19 @@ export default function AiDesignerChat({
               </div>
             </div>
 
-            {/* Optional Gemini API Key Bar */}
+            {/* Session-only Temporary Client Gemini API Key Bar */}
             {showKeyInput && (
               <div className="border-b border-slate-200 bg-amber-50 px-4 py-3 text-xs">
                 <label className="block font-bold text-slate-900">
-                  Gemini API Key (ไม่บังคับ — เก็บเฉพาะในเครื่องคุณ):
+                  Gemini API Key ชั่วคราว (อยู่ในหน่วยความจำเบราว์เซอร์เท่านั้น ไม่ส่งเก็บที่เซิร์ฟเวอร์):
                 </label>
                 <div className="mt-1.5 flex gap-2">
                   <input
                     type="password"
-                    value={geminiKey}
-                    onChange={(e) => {
-                      setGeminiKey(e.target.value);
-                      try {
-                        localStorage.setItem(APIKEY_STORAGE_KEY, e.target.value);
-                      } catch {}
-                    }}
-                    placeholder="เว้นว่างไว้เพื่อใช้ Demo AI ในตัว"
+                    autoComplete="off"
+                    value={clientGeminiKey}
+                    onChange={(e) => setClientGeminiKey(e.target.value)}
+                    placeholder="เว้นว่างไว้เพื่อใช้ Demo AI / Server .env"
                     className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-slate-900 focus:outline-none"
                   />
                   <button
@@ -330,6 +383,7 @@ export default function AiDesignerChat({
             >
               <input
                 type="text"
+                maxLength={500}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="พิมพ์สั่ง AI เช่น เพิ่มโบว์สีชมพู, เติมขอบดำ..."

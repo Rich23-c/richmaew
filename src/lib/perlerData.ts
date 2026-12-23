@@ -492,6 +492,15 @@ export function formatShoppingListText(
   return lines.join("\n");
 }
 
+/**
+ * Escape CSV cells against RFC-4180 quoting and spreadsheet formula injection (=, +, -, @, tab, CR).
+ */
+export function sanitizeCsvCell(rawValue: string): string {
+  const cleaned = String(rawValue ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\r\n]+/g, " ");
+  const safeFormula = /^[=+\-@\t\r]/.test(cleaned) ? `'${cleaned}` : cleaned;
+  return `"${safeFormula.replace(/"/g, '""')}"`;
+}
+
 export function buildCsvExportContent(
   pattern: BeadPattern,
   items: BeadColorCountItem[],
@@ -511,17 +520,17 @@ export function buildCsvExportContent(
     "Share_Percent",
   ];
   const rows = items.map((i) => [
-    `"${pattern.name.replace(/"/g, '""')}"`,
-    i.spec.perlerCode,
-    i.spec.hamaCode,
-    i.spec.artkalCode,
-    `"${i.spec.nameTh}"`,
-    `"${i.spec.nameEn}"`,
-    i.spec.hex,
-    `"rgb(${i.spec.rgb.join(", ")})"`,
-    String(i.count),
-    String(i.countWithSpare),
-    `${i.percentage}%`,
+    sanitizeCsvCell(pattern.name),
+    sanitizeCsvCell(i.spec.perlerCode),
+    sanitizeCsvCell(i.spec.hamaCode),
+    sanitizeCsvCell(i.spec.artkalCode),
+    sanitizeCsvCell(i.spec.nameTh),
+    sanitizeCsvCell(i.spec.nameEn),
+    sanitizeCsvCell(i.spec.hex),
+    sanitizeCsvCell(`rgb(${i.spec.rgb.join(", ")})`),
+    sanitizeCsvCell(String(i.count)),
+    sanitizeCsvCell(String(i.countWithSpare)),
+    sanitizeCsvCell(`${i.percentage}%`),
   ]);
   return "\uFEFF" + [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
 }

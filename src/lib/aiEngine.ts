@@ -11,9 +11,35 @@ export interface ParsedAIResult {
   pattern: BeadPattern | null;
 }
 
+const MAX_AI_RESPONSE_CHARS = 60_000;
+const MAX_GRID_DIMENSION = 29;
+const MIN_GRID_DIMENSION = 4;
+
+export function sanitizePlainText(value: string, maxLen = 2000): string {
+  return String(value ?? "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/[<>]/g, "")
+    .trim()
+    .slice(0, maxLen);
+}
+
+export function buildGeminiSystemInstruction(currentPattern: BeadPattern): string {
+  const paletteDesc = BEAD_COLORS.map((c) => `${c.id}(${c.nameEn}/${c.nameTh})`).join(", ");
+  return [
+    "You are Perler AI Studio 3D Assistant, an expert pixel-art Perler/Hama beads pattern designer speaking friendly natural Thai.",
+    `Available Bead Color IDs: ${paletteDesc}. Use "" (empty string) for empty pegs.`,
+    `Current 3D Board Pattern: "${sanitizePlainText(currentPattern.name, 60)}" (${currentPattern.width}x${currentPattern.height}).`,
+    `Current Grid JSON: ${JSON.stringify(currentPattern)}`,
+    "When creating or modifying a bead pattern, reply with a concise Thai explanation AND include a single ```json ... ``` code block matching:",
+    '{"name":"Pattern Name","width":15,"height":15,"grid":[["","P79",...],...]}',
+    "Ensure grid has exact `height` rows and `width` columns (width/height between 6 and 25). When asked only for bead counts or tips, reply clearly in Thai without altering the grid.",
+  ].join("\n");
+}
+
 function mapRawCellToColorId(cell: unknown): string {
   if (cell === null || cell === undefined) return "";
-  const raw = String(cell).trim();
+  if (typeof cell !== "string" && typeof cell !== "number") return "";
+  const raw = String(cell).trim().slice(0, 24);
   if (!raw || raw === "." || raw === "-" || raw === "0" || raw.toLowerCase() === "empty") {
     return "";
   }
@@ -33,18 +59,24 @@ function mapRawCellToColorId(cell: unknown): string {
 }
 
 export function normalizeGridPattern(candidate: unknown, fallbackName = "AI Custom Pattern"): BeadPattern | null {
-  if (!candidate || typeof candidate !== "object") return null;
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return null;
   const obj = candidate as Record<string, unknown>;
   const rawGrid = Array.isArray(obj.grid) ? obj.grid : null;
-  if (!rawGrid || rawGrid.length === 0) return null;
+  if (!rawGrid || rawGrid.length === 0 || rawGrid.length > 64) return null;
 
-  const parsedHeight = Math.min(29, Math.max(4, Math.round(Number(obj.height) || rawGrid.length)));
+  const parsedHeight = Math.min(
+    MAX_GRID_DIMENSION,
+    Math.max(MIN_GRID_DIMENSION, Math.round(Number(obj.height) || rawGrid.length))
+  );
   const firstRowLen = Array.isArray(rawGrid[0]) ? rawGrid[0].length : 12;
-  const parsedWidth = Math.min(29, Math.max(4, Math.round(Number(obj.width) || firstRowLen)));
+  const parsedWidth = Math.min(
+    MAX_GRID_DIMENSION,
+    Math.max(MIN_GRID_DIMENSION, Math.round(Number(obj.width) || firstRowLen))
+  );
 
   const grid: string[][] = [];
   for (let r = 0; r < parsedHeight; r++) {
-    const srcRow = Array.isArray(rawGrid[r]) ? (rawGrid[r] as unknown[]) : [];
+    const srcRow = Array.isArray(rawGrid[r]) ? (rawGrid[r] as unknown[]).slice(0, MAX_GRID_DIMENSION) : [];
     const row: string[] = [];
     for (let c = 0; c < parsedWidth; c++) {
       row.push(mapRawCellToColorId(srcRow[c]));
@@ -52,8 +84,11 @@ export function normalizeGridPattern(candidate: unknown, fallbackName = "AI Cust
     grid.push(row);
   }
 
+  const safeName =
+    typeof obj.name === "string" ? sanitizePlainText(obj.name, 60) : "";
+
   return {
-    name: typeof obj.name === "string" && obj.name.trim() ? obj.name.trim().slice(0, 60) : fallbackName,
+    name: safeName || fallbackName,
     width: parsedWidth,
     height: parsedHeight,
     grid,
@@ -62,27 +97,35 @@ export function normalizeGridPattern(candidate: unknown, fallbackName = "AI Cust
 
 /**
  * Safely splits AI conversational text and structured { width, height, grid } JSON payload.
+ * Enforces input size caps and strict grid validation to guard against malformed JSON / DoS.
  */
 export function parseAIResponse(rawText: string): ParsedAIResult {
-  const text = String(rawText || "").trim();
+  const text = String(rawText ?? "").trim().slice(0, MAX_AI_RESPONSE_CHARS);
   if (!text) {
     return { replyText: "", pattern: null };
   }
 
   // 1. Try fenced ```json ... ``` or ``` ... ``` block first
-  const fenceRegex = /```(?:json)?\s*([\s\S]*?)```/i;
-  const fenceMatch = text.match(fenceRegex);
-  if (fenceMatch) {
-    try {
-      const parsed = JSON.parse(fenceMatch[1].trim());
-      const pattern = normalizeGridPattern(parsed);
-      const replyText = text.replace(fenceRegex, "").trim();
-      return {
-        replyText: replyText || "ออกแบบแพทเทิร์นเม็ดบีดเรียบร้อยแล้วครับ กดปุ่ม 'นำไปวางบนกระดาน 3D' ได้เลย!",
-        pattern,
-      };
-    } catch {
-      // fall through to inline JSON detection
+  const fenceStart = text.search(/```(?:json)?/i);
+  if (fenceStart !== -1) {
+    const firstNewline = text.indexOf("\n", fenceStart);
+    const fenceEnd = firstNewline !== -1 ? text.indexOf("```", firstNewline) : -1;
+    if (firstNewline !== -1 && fenceEnd > firstNewline) {
+      const jsonBlock = text.slice(firstNewline + 1, fenceEnd).trim();
+      try {
+        const parsed = JSON.parse(jsonBlock);
+        const pattern = normalizeGridPattern(parsed);
+        const replyText = sanitizePlainText(
+          (text.slice(0, fenceStart) + " " + text.slice(fenceEnd + 3)).trim(),
+          2000
+        );
+        return {
+          replyText: replyText || "ออกแบบแพทเทิร์นเม็ดบีดเรียบร้อยแล้วครับ กดปุ่ม 'นำไปวางบนกระดาน 3D' ได้เลย!",
+          pattern,
+        };
+      } catch {
+        // fall through to inline JSON detection
+      }
     }
   }
 
@@ -96,7 +139,10 @@ export function parseAIResponse(rawText: string): ParsedAIResult {
       try {
         const parsed = JSON.parse(jsonCandidate);
         const pattern = normalizeGridPattern(parsed);
-        const cleaned = (text.slice(0, startBrace) + " " + text.slice(endBrace + 1)).trim();
+        const cleaned = sanitizePlainText(
+          (text.slice(0, startBrace) + " " + text.slice(endBrace + 1)).trim(),
+          2000
+        );
         return {
           replyText: cleaned || "ออกแบบแพทเทิร์นเม็ดบีดเรียบร้อยแล้วครับ!",
           pattern,
@@ -107,7 +153,7 @@ export function parseAIResponse(rawText: string): ParsedAIResult {
     }
   }
 
-  return { replyText: text, pattern: null };
+  return { replyText: sanitizePlainText(text, 2000), pattern: null };
 }
 
 function createPastelHeart15(): BeadPattern {

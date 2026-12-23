@@ -130,7 +130,7 @@ export default function ThreePegboardWorkbench({
     const h = Math.max(360, container.clientHeight || 440);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
-    container.innerHTML = "";
+    container.replaceChildren();
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();

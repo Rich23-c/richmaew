@@ -66,7 +66,7 @@ export default function ThreeStepPreview({
     const height = Math.max(180, container.clientHeight || 260);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
-    container.innerHTML = "";
+    container.replaceChildren();
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
