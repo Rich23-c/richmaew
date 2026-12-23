@@ -195,10 +195,6 @@ export default function HomePage() {
         />
       </main>
 
-      <footer className="relative z-10 border-t border-white/80 bg-white/90 py-6 text-center text-xs font-medium text-slate-700 backdrop-blur-xs">
-        PERLER 3D STUDIO • Offline-Ready 100% Client-Side (LocalStorage + HTML5 Canvas + Three.js) • ไม่ใช้ Supabase และไม่ใช้ API Key
-      </footer>
-
       {/* 5. Floating Local Command Assistant */}
       <LocalCommandAssistant
         currentPattern={pattern}
