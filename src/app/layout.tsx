@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PERLER AI STUDIO 3D — สตูดิโอเม็ดบีดรีดร้อน 3 มิติ & AI ออกแบบลาย",
+  title: "PERLER 3D STUDIO — สตูดิโอเม็ดบีดรีดร้อน 3 มิติ (Offline Pattern Studio)",
   description:
-    "เว็บแอปพลิเคชัน 3D สำหรับงานเม็ดบีดรีดร้อน Iron-on Perler / Hama Beads พร้อมเมนูขั้นตอน Carousel 3D, พื้นหลังเทศกาล และ AI แชทบอทออกแบบแพทเทิร์น",
+    "เว็บแอปพลิเคชัน 3D สำหรับงานเม็ดบีดรีดร้อน Iron-on Perler / Hama Beads ทำงานในเบราว์เซอร์ 100% พร้อม Carousel 6 ขั้นตอน, Image-to-Bead Converter, Pixel Editor และ Local Command Assistant",
 };
 
 export default function RootLayout({

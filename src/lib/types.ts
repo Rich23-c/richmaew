@@ -2,8 +2,10 @@ export type FestiveThemeId = "newyear" | "valentine" | "cny" | "songkran" | "hal
 
 export type StepVisualType = "prep" | "place" | "paper" | "iron" | "flip" | "finish";
 
+export type ColorToneTheme = "pastel" | "rainbow" | "warm" | "christmas" | "halloween";
+
 export interface BeadColorSpec {
-  id: string; // Primary Perler-style code e.g. "P01"
+  id: string;
   perlerCode: string;
   hamaCode: string;
   artkalCode: string;
@@ -17,7 +19,7 @@ export interface BeadPattern {
   name: string;
   width: number;
   height: number;
-  grid: string[][]; // Empty string "" = empty peg; otherwise color id like "P79"
+  grid: string[][];
 }
 
 export interface BeadColorCountItem {
@@ -48,15 +50,14 @@ export interface FestiveThemeSpec {
   accentHexes: string[];
   motifs: Array<{
     title: string;
-    matrix: string[][]; // grid of hex or ""
+    matrix: string[][];
   }>;
 }
 
-export interface AiChatMessage {
+export interface AssistantChatMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
   pattern?: BeadPattern;
-  mode?: "gemini" | "demo";
   createdAt: string;
 }

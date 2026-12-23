@@ -2,9 +2,10 @@
 
 import { CalendarHeart, Layers, Sparkles, Wand2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import AiDesignerChat from "@/components/AiDesignerChat";
 import BeadSpecCalculator from "@/components/BeadSpecCalculator";
+import BuiltInPatternStudio from "@/components/BuiltInPatternStudio";
 import FestiveParallaxBg from "@/components/FestiveParallaxBg";
+import LocalCommandAssistant from "@/components/LocalCommandAssistant";
 import ThreePegboardWorkbench from "@/components/ThreePegboardWorkbench";
 import TutorialCarouselRing from "@/components/TutorialCarouselRing";
 import { DEFAULT_PATTERN, FESTIVE_THEMES } from "@/lib/perlerData";
@@ -19,7 +20,7 @@ export default function HomePage() {
   const [activeColorId, setActiveColorId] = useState<string>("P79");
   const [exportPngSignal, setExportPngSignal] = useState(0);
 
-  // Client-side persistence via localStorage (Zero Supabase)
+  // Client-side persistence via localStorage (Zero Supabase & Zero external AI API)
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) as FestiveThemeId | null;
@@ -50,9 +51,9 @@ export default function HomePage() {
     } catch {}
   }, []);
 
-  const handleApplyFromAI = useCallback(
-    (aiPattern: BeadPattern) => {
-      handleUpdatePattern(aiPattern);
+  const handleApplyFromAssistant = useCallback(
+    (nextPattern: BeadPattern) => {
+      handleUpdatePattern(nextPattern);
       const board = document.getElementById("workbench-3d");
       board?.scrollIntoView({ behavior: "smooth", block: "center" });
     },
@@ -81,10 +82,10 @@ export default function HomePage() {
             </span>
             <div>
               <span className="block font-heading text-base font-extrabold tracking-tight text-slate-950 sm:text-lg">
-                PERLER AI STUDIO 3D
+                PERLER 3D STUDIO
               </span>
               <span className="block text-[10px] font-semibold text-slate-600">
-                Candy Craft • Three.js • Client-Side
+                Candy Craft • Three.js • 100% Offline-Ready
               </span>
             </div>
           </a>
@@ -92,6 +93,9 @@ export default function HomePage() {
           <nav aria-label="เมนูหลัก" className="hidden items-center gap-5 text-xs font-bold text-slate-800 md:flex">
             <a href="#tutorial" className="transition hover:text-pink-600">
               ขั้นตอน 3D 6 สเต็ป
+            </a>
+            <a href="#pattern-studio" className="transition hover:text-pink-600">
+              ออกแบบ & แปลงภาพ
             </a>
             <a href="#workbench-3d" className="transition hover:text-cyan-700">
               กระดานเม็ดบีด 3D
@@ -131,16 +135,16 @@ export default function HomePage() {
           <div className="candy-shadow rounded-3xl border border-white bg-white/88 px-6 py-8 backdrop-blur-sm sm:px-10 sm:py-10">
             <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3.5 py-1 text-xs font-bold text-cyan-950">
               <Sparkles className="h-3.5 w-3.5 text-cyan-700" />
-              Iron-on Perler / Hama Beads • Three.js 3D & AI Designer
+              Iron-on Perler / Hama Beads • Three.js 3D & Offline Pattern Studio
             </div>
             <h1 className="mt-4 font-heading text-3xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">
-              สตูดิโอออกแบบเม็ดบีดรีดร้อน{" "}
+              สตูดิโอเม็ดบีดรีดร้อน{" "}
               <span className="bg-gradient-to-r from-pink-600 via-orange-500 to-cyan-600 bg-clip-text text-transparent">
                 3 มิติ
               </span>
             </h1>
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-700 sm:text-base">
-              เรียนรู้ 6 ขั้นตอนทำเม็ดบีดแบบ Carousel 3D ทดลองวางสีและพรีวิวโหมดรีดจริงบนกระดาน Three.js พร้อม AI แชทบอทออกแบบลายและคำนวณเม็ดบีดครบทุกสีในเครื่องเดียว
+              เรียนรู้ 6 ขั้นตอนแบบ Carousel 3D พร้อมคลังลายสำเร็จรูป แปลงรูปภาพด้วย Canvas วาดแก้ใน Pixel Editor และผู้ช่วยคำสั่งในตัว ทำงานบนเบราว์เซอร์ 100% ไม่ต้องใช้ API Key
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <a
@@ -151,11 +155,11 @@ export default function HomePage() {
                 ดูขั้นตอน 1–6 แบบ 3D
               </a>
               <a
-                href="#workbench-3d"
+                href="#pattern-studio"
                 className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-pink-600 to-orange-500 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
               >
                 <Wand2 className="h-4 w-4" />
-                เล่นกระดานเม็ดบีด 3D
+                ออกแบบลาย & แปลงรูปภาพ
               </a>
             </div>
           </div>
@@ -164,7 +168,15 @@ export default function HomePage() {
         {/* 1. 6-Step Circular Carousel Ring + Fullscreen 3D Modal */}
         <TutorialCarouselRing />
 
-        {/* 2. Interactive 3D Pegboard Workbench */}
+        {/* 2. Built-in Pattern Studio (8 Presets, Image-to-Bead Canvas, Pixel Editor) */}
+        <BuiltInPatternStudio
+          pattern={pattern}
+          activeColorId={activeColorId}
+          onSelectColor={setActiveColorId}
+          onUpdatePattern={handleUpdatePattern}
+        />
+
+        {/* 3. Interactive 3D Pegboard Workbench */}
         <ThreePegboardWorkbench
           pattern={pattern}
           themeId={themeId}
@@ -174,7 +186,7 @@ export default function HomePage() {
           exportPngSignal={exportPngSignal}
         />
 
-        {/* 3. Standard Color Spec & Real-time Counter */}
+        {/* 4. Standard Color Spec & Real-time Counter */}
         <BeadSpecCalculator
           pattern={pattern}
           activeColorId={activeColorId}
@@ -184,13 +196,13 @@ export default function HomePage() {
       </main>
 
       <footer className="relative z-10 border-t border-white/80 bg-white/90 py-6 text-center text-xs font-medium text-slate-700 backdrop-blur-xs">
-        PERLER AI STUDIO 3D • ทำงานบนเบราว์เซอร์ 100% (LocalStorage + AI API) • ไม่ใช้ Supabase
+        PERLER 3D STUDIO • Offline-Ready 100% Client-Side (LocalStorage + HTML5 Canvas + Three.js) • ไม่ใช้ Supabase และไม่ใช้ API Key
       </footer>
 
-      {/* 4. Floating AI Chatbot Designer */}
-      <AiDesignerChat
+      {/* 5. Floating Local Command Assistant */}
+      <LocalCommandAssistant
         currentPattern={pattern}
-        onApplyPatternToBoard={handleApplyFromAI}
+        onApplyPatternToBoard={handleApplyFromAssistant}
       />
     </div>
   );
