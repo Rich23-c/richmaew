@@ -35,6 +35,7 @@ export interface TutorialStepDetail {
   shortLabel: string;
   tools: string[];
   description: string;
+  bulletSteps: string[];
   tip: string;
   warning?: string;
   visualType: StepVisualType;

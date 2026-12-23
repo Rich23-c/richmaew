@@ -144,7 +144,7 @@ export default function HomePage() {
               </span>
             </h1>
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-700 sm:text-base">
-              เรียนรู้ 6 ขั้นตอนแบบ Carousel 3D พร้อมคลังลายสำเร็จรูป แปลงรูปภาพด้วย Canvas วาดแก้ใน Pixel Editor และผู้ช่วยคำสั่งในตัว ทำงานบนเบราว์เซอร์ 100% ไม่ต้องใช้ API Key
+              เรียนรู้ 6 ขั้นตอนแบบวงแหวนการ์ดโค้ง 3 มิติ (3D Curved Cylinder Carousel) พร้อมคลังลายสำเร็จรูป แปลงรูปภาพด้วย Canvas วาดแก้ใน Pixel Editor และผู้ช่วยคำสั่งในตัว ทำงานบนเบราว์เซอร์ 100%
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <a
