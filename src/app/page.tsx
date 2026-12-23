@@ -1,209 +1,196 @@
 "use client";
 
-import { LogOut, Shield, User } from "lucide-react";
-import Link from "next/link";
+import { CalendarHeart, Layers, Sparkles, Wand2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import AuthModal from "@/components/AuthModal";
-import CircularTutorial from "@/components/CircularTutorial";
-import GallerySection from "@/components/GallerySection";
-import PegboardScanner from "@/components/PegboardScanner";
-import type { BeadCounts, PostRecord, PublicUser } from "@/lib/types";
+import AiDesignerChat from "@/components/AiDesignerChat";
+import BeadSpecCalculator from "@/components/BeadSpecCalculator";
+import FestiveParallaxBg from "@/components/FestiveParallaxBg";
+import ThreePegboardWorkbench from "@/components/ThreePegboardWorkbench";
+import TutorialCarouselRing from "@/components/TutorialCarouselRing";
+import { DEFAULT_PATTERN, FESTIVE_THEMES } from "@/lib/perlerData";
+import type { BeadPattern, FestiveThemeId } from "@/lib/types";
+
+const PATTERN_STORAGE_KEY = "perler3d_pattern_v1";
+const THEME_STORAGE_KEY = "perler3d_theme_v1";
 
 export default function HomePage() {
-  const [user, setUser] = useState<PublicUser | null>(null);
-  const [posts, setPosts] = useState<PostRecord[]>([]);
-  const [authModal, setAuthModal] = useState<{ open: boolean; mode: "login" | "register" }>({
-    open: false,
-    mode: "login",
-  });
-  const [postModalState, setPostModalState] = useState<{
-    open: boolean;
-    imageUrl: string;
-    beadCounts: BeadCounts;
-  }>({ open: false, imageUrl: "", beadCounts: {} });
+  const [themeId, setThemeId] = useState<FestiveThemeId>("newyear");
+  const [pattern, setPattern] = useState<BeadPattern>(DEFAULT_PATTERN);
+  const [activeColorId, setActiveColorId] = useState<string>("P79");
+  const [exportPngSignal, setExportPngSignal] = useState(0);
 
-  const loadPosts = useCallback(async () => {
+  // Client-side persistence via localStorage (Zero Supabase)
+  useEffect(() => {
     try {
-      const res = await fetch("/api/posts", { cache: "no-store" });
-      const json = await res.json();
-      if (json?.success && Array.isArray(json.posts)) {
-        setPosts(json.posts);
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) as FestiveThemeId | null;
+      if (savedTheme && FESTIVE_THEMES[savedTheme]) {
+        setThemeId(savedTheme);
+      }
+      const savedPattern = localStorage.getItem(PATTERN_STORAGE_KEY);
+      if (savedPattern) {
+        const parsed = JSON.parse(savedPattern) as BeadPattern;
+        if (parsed && Array.isArray(parsed.grid) && parsed.width > 0 && parsed.height > 0) {
+          setPattern(parsed);
+        }
       }
     } catch {}
   }, []);
 
-  useEffect(() => {
-    Promise.all([
-      fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })
-        .then((r) => r.json())
-        .then((j) => {
-          if (j?.user) {
-            setUser(j.user);
-            fetch("/api/views", { method: "POST", credentials: "same-origin" }).catch(() => {});
-          }
-        })
-        .catch(() => {}),
-      loadPosts(),
-    ]);
-  }, [loadPosts]);
-
-  const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
-    setUser(null);
-    loadPosts();
+  const updateTheme = (nextTheme: FestiveThemeId) => {
+    setThemeId(nextTheme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch {}
   };
 
+  const handleUpdatePattern = useCallback((next: BeadPattern) => {
+    setPattern(next);
+    try {
+      localStorage.setItem(PATTERN_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+  }, []);
+
+  const handleApplyFromAI = useCallback(
+    (aiPattern: BeadPattern) => {
+      handleUpdatePattern(aiPattern);
+      const board = document.getElementById("workbench-3d");
+      board?.scrollIntoView({ behavior: "smooth", block: "center" });
+    },
+    [handleUpdatePattern]
+  );
+
   return (
-    <div className="min-h-screen bg-white text-neutral-950">
-      {/* Monochrome Minimal Navbar */}
-      <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+    <div className="relative min-h-screen text-slate-900">
+      {/* Parallax Pixel-Art Festive Bead Background */}
+      <FestiveParallaxBg themeId={themeId} />
+
+      {/* Top Rainbow Accent Strip */}
+      <div
+        aria-hidden="true"
+        className="relative z-40 h-1.5 w-full bg-gradient-to-r from-yellow-400 via-pink-500 via-50% to-cyan-400"
+      />
+
+      {/* Sticky Glass Navbar */}
+      <header className="sticky top-0 z-40 border-b border-white/70 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <a href="#tutorial" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-neutral-950">
-              <span className="h-2.5 w-2.5 rounded-full bg-neutral-950" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 via-amber-400 to-cyan-400 p-0.5 shadow-sm">
+              <span className="flex h-full w-full items-center justify-center rounded-[14px] bg-white">
+                <span className="h-3 w-3 rounded-full bg-pink-600" />
+              </span>
             </span>
-            <span className="font-heading text-base font-bold tracking-tight text-neutral-950 sm:text-lg">
-              PERLER STUDIO
-            </span>
+            <div>
+              <span className="block font-heading text-base font-extrabold tracking-tight text-slate-950 sm:text-lg">
+                PERLER AI STUDIO 3D
+              </span>
+              <span className="block text-[10px] font-semibold text-slate-600">
+                Candy Craft • Three.js • Client-Side
+              </span>
+            </div>
           </a>
 
-          <nav aria-label="เมนูหลัก" className="hidden items-center gap-6 text-xs font-medium text-neutral-600 md:flex">
-            <a href="#tutorial" className="transition hover:text-neutral-950">
-              ขั้นตอนการทำ
+          <nav aria-label="เมนูหลัก" className="hidden items-center gap-5 text-xs font-bold text-slate-800 md:flex">
+            <a href="#tutorial" className="transition hover:text-pink-600">
+              ขั้นตอน 3D 6 สเต็ป
             </a>
-            <a href="#scanner" className="transition hover:text-neutral-950">
-              สแกนถาดบีด
+            <a href="#workbench-3d" className="transition hover:text-cyan-700">
+              กระดานเม็ดบีด 3D
             </a>
-            <a href="#gallery" className="transition hover:text-neutral-950">
-              แกลเลอรีแพทเทิร์น
+            <a href="#bead-specs" className="transition hover:text-emerald-700">
+              สเปกสี & นับจำนวน
             </a>
           </nav>
 
+          {/* Festive Theme Dropdown */}
           <div className="flex items-center gap-2">
-            {user ? (
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-semibold text-neutral-900">
-                  <User className="h-3.5 w-3.5" />
-                  <span className="max-w-[110px] truncate">{user.profile_name}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  aria-label="ออกจากระบบ"
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">ออก</span>
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAuthModal({ open: true, mode: "login" })}
-                  className="cursor-pointer rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900 transition hover:bg-neutral-100"
-                >
-                  เข้าสู่ระบบ
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAuthModal({ open: true, mode: "register" })}
-                  className="cursor-pointer rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
-                >
-                  สมัครสมาชิก
-                </button>
-              </div>
-            )}
-
-            <Link
-              href="/admin"
-              title="เข้าสู่ระบบจัดการไฟล์แอดมิน"
-              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-600 transition hover:border-neutral-950 hover:text-neutral-950"
-            >
-              <Shield className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Admin</span>
-            </Link>
+            <label htmlFor="festive-theme-select" className="sr-only">
+              เลือกธีมเม็ดบีดตามเทศกาล
+            </label>
+            <div className="flex items-center gap-1.5 rounded-2xl border border-slate-300 bg-white px-3 py-1.5 shadow-2xs">
+              <CalendarHeart className="h-4 w-4 text-pink-600" />
+              <select
+                id="festive-theme-select"
+                value={themeId}
+                onChange={(e) => updateTheme(e.target.value as FestiveThemeId)}
+                className="cursor-pointer bg-transparent text-xs font-bold text-slate-900 focus:outline-none"
+              >
+                {Object.values(FESTIVE_THEMES).map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.badgeEmoji} ธีม: {t.labelTh}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
       </header>
 
-      <main>
-        {/* Minimal Monochrome Hero (Compact so Circular Step Index sits centered above the fold) */}
-        <section className="border-b border-neutral-200 bg-white py-5 sm:py-7">
-          <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-            <h1 className="font-heading text-2xl font-bold tracking-tight text-neutral-950 sm:text-4xl">
-              ศิลปะเม็ดบีดรีดร้อน
-              <span className="mt-0.5 block text-base font-normal text-neutral-500 sm:text-xl">
-                Minimalist Monochrome Perler Beads
+      <main className="relative z-10">
+        {/* Vibrant Candy Craft Hero Banner */}
+        <section className="mx-auto max-w-6xl px-4 pt-8 pb-4 text-center sm:px-6 sm:pt-12">
+          <div className="candy-shadow rounded-3xl border border-white bg-white/88 px-6 py-8 backdrop-blur-sm sm:px-10 sm:py-10">
+            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3.5 py-1 text-xs font-bold text-cyan-950">
+              <Sparkles className="h-3.5 w-3.5 text-cyan-700" />
+              Iron-on Perler / Hama Beads • Three.js 3D & AI Designer
+            </div>
+            <h1 className="mt-4 font-heading text-3xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">
+              สตูดิโอออกแบบเม็ดบีดรีดร้อน{" "}
+              <span className="bg-gradient-to-r from-pink-600 via-orange-500 to-cyan-600 bg-clip-text text-transparent">
+                3 มิติ
               </span>
             </h1>
-            <p className="mx-auto mt-2 max-w-2xl text-xs leading-relaxed text-neutral-600 sm:text-sm">
-              เรียนรู้วิธีวางและรีดเม็ดบีดผ่านสารบัญวงกลม 6 ขั้นตอน สแกนวิเคราะห์ถาด Pegboard และแบ่งปันแพทเทิร์นกับชุมชน
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-700 sm:text-base">
+              เรียนรู้ 6 ขั้นตอนทำเม็ดบีดแบบ Carousel 3D ทดลองวางสีและพรีวิวโหมดรีดจริงบนกระดาน Three.js พร้อม AI แชทบอทออกแบบลายและคำนวณเม็ดบีดครบทุกสีในเครื่องเดียว
             </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <a
+                href="#tutorial"
+                className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800"
+              >
+                <Layers className="h-4 w-4 text-yellow-300" />
+                ดูขั้นตอน 1–6 แบบ 3D
+              </a>
+              <a
+                href="#workbench-3d"
+                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-pink-600 to-orange-500 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
+              >
+                <Wand2 className="h-4 w-4" />
+                เล่นกระดานเม็ดบีด 3D
+              </a>
+            </div>
           </div>
         </section>
 
-        {/* Interactive Circular Tutorial (No "B" in center) */}
-        <CircularTutorial />
+        {/* 1. 6-Step Circular Carousel Ring + Fullscreen 3D Modal */}
+        <TutorialCarouselRing />
 
-        {/* Canvas Pegboard Image Scanner */}
-        <PegboardScanner
-          onUseScanForPost={({ imageDataUrl, beadCounts }) => {
-            if (!user) {
-              setAuthModal({ open: true, mode: "login" });
-              return;
-            }
-            setPostModalState({ open: true, imageUrl: imageDataUrl, beadCounts });
-          }}
+        {/* 2. Interactive 3D Pegboard Workbench */}
+        <ThreePegboardWorkbench
+          pattern={pattern}
+          themeId={themeId}
+          activeColorId={activeColorId}
+          onSelectColor={setActiveColorId}
+          onUpdatePattern={handleUpdatePattern}
+          exportPngSignal={exportPngSignal}
         />
 
-        {/* Community Gallery */}
-        <GallerySection
-          posts={posts}
-          user={user}
-          onRequireAuth={() => setAuthModal({ open: true, mode: "login" })}
-          onPostCreated={loadPosts}
-          postModalState={postModalState}
-          onClosePostModal={() => setPostModalState({ open: false, imageUrl: "", beadCounts: {} })}
-          onOpenPostModal={(prefill) =>
-            setPostModalState({
-              open: true,
-              imageUrl: prefill?.imageUrl || "",
-              beadCounts: prefill?.beadCounts || {},
-            })
-          }
+        {/* 3. Standard Color Spec & Real-time Counter */}
+        <BeadSpecCalculator
+          pattern={pattern}
+          activeColorId={activeColorId}
+          onSelectColor={setActiveColorId}
+          onRequestPngExport={() => setExportPngSignal((n) => n + 1)}
         />
       </main>
 
-      <footer className="border-t border-neutral-200 bg-white py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-neutral-500 sm:flex-row sm:px-6">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-neutral-950" />
-            <span className="font-heading font-semibold text-neutral-900">PERLER STUDIO</span>
-            <span>• Monochrome Edition</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <a href="#tutorial" className="hover:text-neutral-950">
-              คู่มือการรีด
-            </a>
-            <a href="#scanner" className="hover:text-neutral-950">
-              สแกนถาด
-            </a>
-            <Link href="/admin" className="hover:text-neutral-950">
-              จัดการหลังบ้าน (Admin)
-            </Link>
-          </div>
-        </div>
+      <footer className="relative z-10 border-t border-white/80 bg-white/90 py-6 text-center text-xs font-medium text-slate-700 backdrop-blur-xs">
+        PERLER AI STUDIO 3D • ทำงานบนเบราว์เซอร์ 100% (LocalStorage + AI API) • ไม่ใช้ Supabase
       </footer>
 
-      <AuthModal
-        open={authModal.open}
-        initialMode={authModal.mode}
-        onClose={() => setAuthModal((prev) => ({ ...prev, open: false }))}
-        onSuccess={(loggedInUser) => {
-          setUser(loggedInUser);
-          loadPosts();
-        }}
+      {/* 4. Floating AI Chatbot Designer */}
+      <AiDesignerChat
+        currentPattern={pattern}
+        onApplyPatternToBoard={handleApplyFromAI}
       />
     </div>
   );

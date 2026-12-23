@@ -1,18 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #ffffff;
-  --bg-subtle: #f5f5f5;
-  --ink-primary: #0a0a0a;
-  --ink-muted: #525252;
-  --border-hairline: #e5e5e5;
+  --candy-lemon: #fde047;
+  --candy-turquoise: #2dd4bf;
+  --candy-pink: #f472b6;
+  --candy-coral: #fb7185;
+  --candy-mint: #34d399;
+  --ink-strong: #0f172a;
+  --ink-muted: #334155;
+  --surface-glass: rgba(255, 255, 255, 0.92);
 }
 
 html,
 body {
-  background-color: var(--bg-page);
-  color: var(--ink-primary);
-  font-family: "Sarabun", "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  background:
+    radial-gradient(circle at 8% 12%, rgba(253, 224, 71, 0.28), transparent 36%),
+    radial-gradient(circle at 92% 10%, rgba(45, 212, 191, 0.24), transparent 36%),
+    radial-gradient(circle at 84% 72%, rgba(244, 114, 182, 0.2), transparent 40%),
+    radial-gradient(circle at 12% 85%, rgba(52, 211, 153, 0.22), transparent 38%),
+    #fffdf7;
+  color: var(--ink-strong);
+  font-family: "IBM Plex Sans Thai", "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif;
   scroll-behavior: smooth;
 }
 
@@ -21,7 +29,7 @@ h2,
 h3,
 h4,
 .font-heading {
-  font-family: "Prompt", "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Prompt", "Kanit", "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif;
 }
 
 .font-mono-code {
@@ -32,35 +40,38 @@ h4,
   font-variant-numeric: tabular-nums;
 }
 
+.candy-shadow {
+  box-shadow:
+    0 20px 44px -20px rgba(15, 23, 42, 0.2),
+    0 8px 20px -10px rgba(244, 114, 182, 0.22);
+}
+
+.carousel-scene {
+  perspective: 1150px;
+}
+
+.carousel-stage-3d {
+  transform-style: preserve-3d;
+  transition:
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 220ms ease-out;
+}
+
+@keyframes festive-float-slow {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(3deg);
+  }
+}
+
+.animate-festive-float {
+  animation: festive-float-slow 7s ease-in-out infinite;
+}
+
 ::selection {
-  background-color: #0a0a0a;
+  background-color: #ec4899;
   color: #ffffff;
-}
-
-@keyframes circular-index-spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes circular-node-counter {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(-360deg);
-  }
-}
-
-.animate-circular-spin {
-  animation: circular-index-spin 2.2s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
-  will-change: transform;
-}
-
-.animate-circular-counter {
-  animation: circular-node-counter 2.2s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
-  will-change: transform;
 }
