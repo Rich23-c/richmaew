@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Lightbulb,
   Maximize2,
-  MoveHorizontal,
   RotateCcw,
   Sparkles,
   Wrench,
@@ -397,16 +396,9 @@ export default function TutorialCarouselRing() {
     >
       {/* Section Header */}
       <div className="mb-6 flex flex-col items-center text-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white/95 px-4 py-1.5 text-xs font-bold text-slate-900 shadow-xs">
-          <MoveHorizontal className="h-3.5 w-3.5 text-cyan-600" />
-          3D Curved Cylinder Carousel • ลาก/ปัดซ้าย-ขวา, หมุนลูกกลิ้ง หรือกดลูกศรคีย์บอร์ด
-        </span>
-        <h2 className="mt-3 font-heading text-2xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-          ขั้นตอนทำเม็ดบีดรีดร้อนทั้ง 6 ขั้นตอน
+        <h2 className="font-heading text-2xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+          ขั้นตอนการทำเม็ดบีดรีดร้อนทั้ง 6 ขั้นตอน
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-[1.7] text-slate-700">
-          หมุนชมการ์ด 3 มิติแบบวงแหวนพาโนรามา คลิกที่การ์ดตรงกลางเพื่อขยายดูโมเดล 3D และวิธีทำละเอียดเต็มหน้าจอ
-        </p>
       </div>
 
       {/* Horizontal 3D Curved Panoramic Cylinder Stage */}
