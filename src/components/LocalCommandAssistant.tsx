@@ -2,6 +2,7 @@
 
 import { Bot, MessageCircle, Send, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { runLocalCommandAssistant, sanitizePlainText } from "@/lib/localStudioEngine";
 import { BEAD_COLOR_MAP } from "@/lib/perlerData";
 import type { AssistantChatMessage, BeadPattern } from "@/lib/types";
@@ -52,6 +53,7 @@ export default function LocalCommandAssistant({
   onApplyPatternToBoard,
 }: LocalCommandAssistantProps) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<AssistantChatMessage[]>([
     {
@@ -63,6 +65,36 @@ export default function LocalCommandAssistant({
   ]);
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const savedY = window.scrollY;
+    const prevHtml = html.style.overflow;
+    const prevBody = body.style.overflow;
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${savedY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    return () => {
+      body.style.position = "";
+      body.style.top = "";
+      body.style.left = "";
+      body.style.right = "";
+      body.style.width = "";
+      html.style.overflow = prevHtml || "auto";
+      body.style.overflow = prevBody || "auto";
+      window.scrollTo({ top: savedY, behavior: "instant" });
+    };
+  }, [open]);
 
   useEffect(() => {
     try {
@@ -121,9 +153,16 @@ export default function LocalCommandAssistant({
         <span>ผู้ช่วยคำสั่งลาย 3D</span>
       </button>
 
-      {/* Responsive Side Drawer (Desktop) / Bottom Sheet (Mobile) */}
-      {open && (
-        <div className="fixed inset-0 z-50 bg-slate-950/35 backdrop-blur-xs">
+      {/* Responsive Side Drawer (Desktop) / Bottom Sheet (Mobile) — Portaled to body */}
+      {mounted &&
+        open &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setOpen(false);
+            }}
+            className="fixed inset-0 z-[100] bg-slate-950/35 backdrop-blur-xs"
+          >
           <div
             role="dialog"
             aria-modal="true"
@@ -266,8 +305,9 @@ export default function LocalCommandAssistant({
               </button>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 }

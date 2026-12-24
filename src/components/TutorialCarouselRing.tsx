@@ -16,6 +16,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { TUTORIAL_STEPS } from "@/lib/perlerData";
 import type { StepVisualType } from "@/lib/types";
 import ThreeStepPreview from "./ThreeStepPreview";
@@ -194,6 +195,11 @@ export default function TutorialCarouselRing() {
   const [tiltSkewDeg, setTiltSkewDeg] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalZoom, setModalZoom] = useState(1);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const angleRef = useRef(0);
   const targetAngleRef = useRef(0);
@@ -286,10 +292,27 @@ export default function TutorialCarouselRing() {
 
   useEffect(() => {
     if (!modalOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const html = document.documentElement;
+    const body = document.body;
+    const savedY = window.scrollY;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${savedY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
     return () => {
-      document.body.style.overflow = prevOverflow || "auto";
+      body.style.position = "";
+      body.style.top = "";
+      body.style.left = "";
+      body.style.right = "";
+      body.style.width = "";
+      html.style.overflow = prevHtmlOverflow || "auto";
+      body.style.overflow = prevBodyOverflow || "auto";
+      window.scrollTo({ top: savedY, behavior: "instant" });
     };
   }, [modalOpen]);
 
@@ -516,14 +539,19 @@ export default function TutorialCarouselRing() {
         </button>
       </div>
 
-      {/* Fullscreen Interactive 3D Modal */}
-      {modalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`รายละเอียดขั้นตอนที่ ${current.step}: ${current.title}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
-        >
+      {/* Fullscreen Interactive 3D Modal (Portaled to document.body above all stacking contexts) */}
+      {mounted &&
+        modalOpen &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`รายละเอียดขั้นตอนที่ ${current.step}: ${current.title}`}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setModalOpen(false);
+            }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+          >
           <div className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/40 bg-white shadow-2xl lg:flex-row">
             {/* Close Button */}
             <button
@@ -667,8 +695,9 @@ export default function TutorialCarouselRing() {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </section>
   );
 }
