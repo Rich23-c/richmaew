@@ -2,7 +2,6 @@
 
 import { CalendarHeart, Layers, Sparkles, Wand2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import BeadSpecCalculator from "@/components/BeadSpecCalculator";
 import BuiltInPatternStudio from "@/components/BuiltInPatternStudio";
 import FestiveParallaxBg from "@/components/FestiveParallaxBg";
 import LocalCommandAssistant from "@/components/LocalCommandAssistant";
@@ -20,7 +19,6 @@ export default function HomePage() {
   const themeId: FestiveThemeId = themeSelection === "auto" ? autoThemeId : themeSelection;
   const [pattern, setPattern] = useState<BeadPattern>(DEFAULT_PATTERN);
   const [activeColorId, setActiveColorId] = useState<string>("P79");
-  const [exportPngSignal, setExportPngSignal] = useState(0);
 
   // Client-side persistence via localStorage (Zero Supabase & Zero external AI API)
   useEffect(() => {
@@ -96,9 +94,6 @@ export default function HomePage() {
             <a href="#workbench-3d" className="transition hover:text-cyan-700">
               กระดานเม็ดบีด 3D
             </a>
-            <a href="#bead-specs" className="transition hover:text-emerald-700">
-              สเปกสี & นับจำนวน
-            </a>
           </nav>
 
           {/* Festive Theme Dropdown */}
@@ -128,7 +123,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="relative z-10">
+      <main className="relative z-10 pb-16">
         {/* Minimal Glassmorphism Hero Banner */}
         <section className="mx-auto max-w-6xl px-4 pt-8 pb-4 text-center sm:px-6 sm:pt-12">
           <div className="glass-card rounded-3xl px-6 py-8 sm:px-10 sm:py-10">
@@ -182,15 +177,7 @@ export default function HomePage() {
           activeColorId={activeColorId}
           onSelectColor={setActiveColorId}
           onUpdatePattern={handleUpdatePattern}
-          exportPngSignal={exportPngSignal}
-        />
-
-        {/* 4. Standard Color Spec & Real-time Counter */}
-        <BeadSpecCalculator
-          pattern={pattern}
-          activeColorId={activeColorId}
-          onSelectColor={setActiveColorId}
-          onRequestPngExport={() => setExportPngSignal((n) => n + 1)}
+          exportPngSignal={0}
         />
       </main>
 
