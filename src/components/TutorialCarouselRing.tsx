@@ -26,159 +26,163 @@ function normalizeRelativeAngle(deg: number): number {
 }
 
 /**
- * Step-specific isometric 3D SVG artwork matching all 6 Iron-on Perler Bead phases.
+ * Detailed isometric 3D SVG artwork matching all 6 Iron-on Perler Bead steps.
  */
 function StepCard3DIllustration({ visualType }: { visualType: StepVisualType }) {
+  const heartGrid: string[][] = [
+    ["", "#EC4899", "", "#EC4899", ""],
+    ["#EC4899", "#F9A8D4", "#FFFFFF", "#FDE047", "#EC4899"],
+    ["#EC4899", "#FDE047", "#34D399", "#06B6D4", "#EC4899"],
+    ["", "#EC4899", "#06B6D4", "#EC4899", ""],
+    ["", "", "#EC4899", "", ""],
+  ];
+
+  const isoPt = (r: number, c: number, ox = 120, oy = 46) => ({
+    x: ox + (c - r) * 14,
+    y: oy + (c + r) * 7.5,
+  });
+
   switch (visualType) {
     case "prep":
       return (
-        <svg viewBox="0 0 240 138" className="h-32 w-full" aria-hidden="true">
-          {/* Isometric Empty Pegboard */}
-          <polygon points="36,78 118,46 184,78 102,112" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="2" />
-          <polygon points="36,78 102,112 102,120 36,86" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="1.5" />
-          <polygon points="102,112 184,78 184,86 102,120" fill="#CBD5E1" stroke="#94A3B8" strokeWidth="1.5" />
-          {[0, 1, 2, 3].map((r) =>
-            [0, 1, 2, 3].map((c) => {
-              const px = 64 + c * 18 + r * 14;
-              const py = 74 - c * 6 + r * 7;
-              return <circle key={`${r}-${c}`} cx={px} cy={py} r="2.2" fill="#64748B" />;
+        <svg viewBox="0 0 260 148" className="h-32 w-full" aria-hidden="true">
+          <defs>
+            <filter id="softDrop1" x="-15%" y="-15%" width="130%" height="140%">
+              <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#0F172A" floodOpacity="0.14" />
+            </filter>
+          </defs>
+          {/* Clear 5x5 Pegboard */}
+          <g filter="url(#softDrop1)">
+            <polygon points="32,80 100,44 168,80 100,118" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="1.8" />
+            <polygon points="32,80 100,118 100,124 32,86" fill="#E2E8F0" />
+            <polygon points="100,118 168,80 168,86 100,124" fill="#CBD5E1" />
+          </g>
+          {[0, 1, 2, 3, 4].map((r) =>
+            [0, 1, 2, 3, 4].map((c) => {
+              const { x, y } = isoPt(r, c, 100, 56);
+              return <line key={`${r}-${c}`} x1={x} y1={y} x2={x} y2={y - 4.5} stroke="#94A3B8" strokeWidth="1.8" strokeLinecap="round" />;
             })
           )}
-          {/* Tweezers */}
-          <path d="M170 22 L205 66 M178 20 L208 64" stroke="#0F172A" strokeWidth="3" strokeLinecap="round" />
-          {/* Sorted Colorful Beads */}
-          {[
-            [205, 86, "#FDE047"],
-            [219, 94, "#EC4899"],
-            [198, 102, "#06B6D4"],
-            [214, 108, "#34D399"],
-          ].map(([cx, cy, fill], i) => (
-            <g key={i}>
-              <circle cx={cx as number} cy={cy as number} r="7.5" fill={fill as string} stroke="#0F172A" strokeWidth="1.3" />
-              <circle cx={cx as number} cy={cy as number} r="2.5" fill="#FFFFFF" />
-            </g>
-          ))}
+          {/* 4-Compartment Organizer Tray */}
+          <g filter="url(#softDrop1)">
+            <polygon points="164,54 208,32 246,54 202,76" fill="#E0F2FE" fillOpacity="0.88" stroke="#38BDF8" strokeWidth="1.5" />
+            <line x1="186" y1="43" x2="224" y2="65" stroke="#38BDF8" strokeWidth="1.2" />
+            <line x1="183" y1="65" x2="227" y2="43" stroke="#38BDF8" strokeWidth="1.2" />
+            <circle cx="195" cy="54" r="4" fill="#FDE047" />
+            <circle cx="206" cy="46" r="4" fill="#EC4899" />
+            <circle cx="216" cy="54" r="4" fill="#06B6D4" />
+            <circle cx="204" cy="63" r="4" fill="#34D399" />
+          </g>
+          {/* Precision Tweezers */}
+          <path d="M180 90 L226 106 L184 96 Z" fill="#334155" />
+          <line x1="178" y1="92" x2="228" y2="106" stroke="#0F172A" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       );
 
     case "place":
       return (
-        <svg viewBox="0 0 240 138" className="h-32 w-full" aria-hidden="true">
-          {/* Pegboard */}
-          <polygon points="40,76 120,42 200,76 120,112" fill="#F8FAFC" stroke="#06B6D4" strokeWidth="2" />
-          <polygon points="40,76 120,112 120,120 40,84" fill="#CFFAFE" stroke="#06B6D4" strokeWidth="1.5" />
-          <polygon points="120,112 200,76 200,84 120,120" fill="#A5F3FC" stroke="#06B6D4" strokeWidth="1.5" />
-          {/* Plastic pins in empty top-right holes */}
-          {[
-            [118, 56],
-            [138, 64],
-            [158, 72],
-            [100, 64],
-          ].map(([px, py], i) => (
-            <line key={i} x1={px} y1={py} x2={px} y2={py - 7} stroke="#64748B" strokeWidth="2.4" strokeLinecap="round" />
-          ))}
-          {/* Half-placed colorful beads on front/left pegs */}
-          {[
-            [82, 74, "#EC4899"],
-            [100, 82, "#FDE047"],
-            [118, 90, "#06B6D4"],
-            [136, 82, "#34D399"],
-            [118, 74, "#EC4899"],
-          ].map(([cx, cy, fill], i) => (
-            <g key={i}>
-              <ellipse cx={cx as number} cy={cy as number} rx="7.5" ry="5.5" fill={fill as string} stroke="#0F172A" strokeWidth="1.3" />
-              <ellipse cx={cx as number} cy={cy as number} rx="2.5" ry="1.8" fill="#FFFFFF" />
-            </g>
-          ))}
-          {/* Tweezers placing a bead */}
-          <path d="M150 20 L138 56 M158 22 L142 56" stroke="#0F172A" strokeWidth="2.6" strokeLinecap="round" />
-          <circle cx="139" cy="58" r="6.5" fill="#F97316" stroke="#0F172A" strokeWidth="1.3" />
-          <circle cx="139" cy="58" r="2" fill="#FFFFFF" />
+        <svg viewBox="0 0 260 148" className="h-32 w-full" aria-hidden="true">
+          <polygon points="48,80 128,38 208,80 128,124" fill="#F8FAFC" stroke="#06B6D4" strokeWidth="1.8" />
+          <polygon points="48,80 128,124 128,130 48,86" fill="#CFFAFE" />
+          <polygon points="128,124 208,80 208,86 128,130" fill="#A5F3FC" />
+          {heartGrid.map((row, r) =>
+            row.map((hex, c) => {
+              const { x, y } = isoPt(r, c, 128, 52);
+              if (!hex || (r <= 1 && c >= 3)) {
+                return <line key={`${r}-${c}`} x1={x} y1={y} x2={x} y2={y - 5.5} stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" />;
+              }
+              return (
+                <g key={`${r}-${c}`}>
+                  <ellipse cx={x} cy={y} rx="6.2" ry="4.4" fill={hex} stroke="#0F172A" strokeWidth="0.9" />
+                  <ellipse cx={x} cy={y - 0.5} rx="2" ry="1.3" fill="#FFFFFF" />
+                </g>
+              );
+            })
+          )}
+          {/* Precision Tweezers dropping a pink bead */}
+          <path d="M196 18 L166 56 M204 22 L170 57" stroke="#1E293B" strokeWidth="2.8" strokeLinecap="round" />
+          <ellipse cx="167" cy="59" rx="6.2" ry="4.4" fill="#EC4899" stroke="#0F172A" strokeWidth="1" />
+          <ellipse cx="167" cy="58.5" rx="2" ry="1.3" fill="#FFFFFF" />
         </svg>
       );
 
     case "paper":
       return (
-        <svg viewBox="0 0 240 138" className="h-32 w-full" aria-hidden="true">
-          {/* Tray + Full Bead Pattern Underneath */}
-          <polygon points="44,80 120,48 196,80 120,114" fill="#F8FAFC" stroke="#EC4899" strokeWidth="1.8" />
-          {[
-            [92, 76, "#EC4899"],
-            [110, 68, "#FDE047"],
-            [128, 76, "#06B6D4"],
-            [146, 82, "#34D399"],
-            [110, 84, "#EC4899"],
-            [126, 92, "#F97316"],
-            [108, 98, "#C084FC"],
-          ].map(([cx, cy, fill], i) => (
-            <ellipse key={i} cx={cx as number} cy={cy as number} rx="7" ry="5" fill={fill as string} />
-          ))}
-          {/* Translucent Parchment Paper Overhanging Tray */}
-          <polygon
-            points="32,68 122,30 208,68 118,106"
+        <svg viewBox="0 0 260 148" className="h-32 w-full" aria-hidden="true">
+          <polygon points="48,84 128,42 208,84 128,128" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.6" />
+          {heartGrid.map((row, r) =>
+            row.map((hex, c) => {
+              if (!hex) return null;
+              const { x, y } = isoPt(r, c, 128, 56);
+              return <ellipse key={`${r}-${c}`} cx={x} cy={y} rx="6" ry="4.2" fill={hex} />;
+            })
+          )}
+          {/* Curved Translucent Parchment Sheet */}
+          <path
+            d="M34 72 L128 24 L224 72 Q178 96 128 118 Q78 96 34 72 Z"
             fill="#FFFFFF"
-            fillOpacity="0.78"
+            fillOpacity="0.72"
             stroke="#EC4899"
             strokeWidth="2"
-            strokeDasharray="6 4"
+            strokeDasharray="6 3"
           />
-          <text x="120" y="72" textAnchor="middle" fontSize="10" fontWeight="700" fill="#9D174D">
-            กระดาษรองรีดโปร่งแสง
+          <rect x="86" y="64" width="84" height="18" rx="9" fill="#FDF2F8" stroke="#F472B6" strokeWidth="1" />
+          <text x="128" y="76" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#9D174D">
+            กระดาษไขโปร่งแสง
           </text>
         </svg>
       );
 
     case "iron":
       return (
-        <svg viewBox="0 0 240 138" className="h-32 w-full" aria-hidden="true">
-          {/* Warm Heat Glow under Parchment */}
-          <ellipse cx="120" cy="84" rx="58" ry="24" fill="#FDBA74" fillOpacity="0.55" />
-          <polygon points="38,80 120,46 202,80 120,116" fill="#FFFFFF" fillOpacity="0.85" stroke="#F97316" strokeWidth="2" />
-          {/* Sleek Craft Iron */}
-          <path d="M84 72 H158 L142 54 H96 Z" fill="#94A3B8" stroke="#0F172A" strokeWidth="1.6" />
-          <path d="M90 56 H148 L138 32 H102 Z" fill="#F97316" stroke="#0F172A" strokeWidth="1.8" />
-          <path d="M104 32 C104 18 136 18 136 32" fill="none" stroke="#0F172A" strokeWidth="3.5" strokeLinecap="round" />
-          {/* Subtle Heat Waves */}
-          <path d="M62 48 Q68 40 62 32 M176 48 Q182 40 176 32" fill="none" stroke="#EA580C" strokeWidth="2.2" strokeLinecap="round" />
+        <svg viewBox="0 0 260 148" className="h-32 w-full" aria-hidden="true">
+          <ellipse cx="130" cy="94" rx="68" ry="26" fill="#FDBA74" fillOpacity="0.48" />
+          <polygon points="44,86 130,44 216,86 130,128" fill="#FFFFFF" fillOpacity="0.82" stroke="#F97316" strokeWidth="1.8" />
+          {/* Sculpted Modern Iron */}
+          <path d="M88 78 Q130 92 174 78 L160 64 H102 Z" fill="#CBD5E1" stroke="#334155" strokeWidth="1.6" />
+          <path d="M94 64 H166 L154 44 H106 Z" fill="#F97316" stroke="#9A3412" strokeWidth="1.6" />
+          <path d="M108 44 C108 22 152 22 152 44" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
+          <path d="M108 44 C108 22 152 22 152 44" fill="none" stroke="#334155" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="130" cy="54" r="4" fill="#0F172A" />
+          <path d="M62 52 Q68 42 62 32 M198 52 Q204 42 198 32" fill="none" stroke="#EA580C" strokeWidth="2.4" strokeLinecap="round" />
         </svg>
       );
 
     case "flip":
       return (
-        <svg viewBox="0 0 240 138" className="h-32 w-full" aria-hidden="true">
-          {/* Flat Fused Piece + Parchment Below */}
-          <polygon points="44,90 120,62 196,90 120,118" fill="#FEF3C7" stroke="#10B981" strokeWidth="2" />
-          {/* Heavy Hardcover Book */}
-          <polygon points="64,66 126,42 184,64 122,90" fill="#06B6D4" stroke="#0F172A" strokeWidth="1.8" />
-          <polygon points="64,66 122,90 122,104 64,80" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.6" />
-          <polygon points="122,90 184,64 184,78 122,104" fill="#E2E8F0" stroke="#0F172A" strokeWidth="1.6" />
-          {/* Downward Pressing Arrow */}
-          <path d="M120 14 V34 M112 27 L120 35 L128 27" fill="none" stroke="#059669" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <svg viewBox="0 0 260 148" className="h-32 w-full" aria-hidden="true">
+          <polygon points="48,96 130,58 212,96 130,134" fill="#ECFDF5" stroke="#10B981" strokeWidth="1.8" />
+          {/* Detailed Hardcover Book with spine & pages */}
+          <polygon points="62,68 134,34 198,64 126,98" fill="#0284C7" stroke="#0F172A" strokeWidth="1.6" />
+          <polygon points="62,68 126,98 126,114 62,84" fill="#0369A1" stroke="#0F172A" strokeWidth="1.5" />
+          <polygon points="126,98 198,64 198,80 126,114" fill="#FFFBEB" stroke="#0F172A" strokeWidth="1.5" />
+          <line x1="132" y1="101" x2="194" y2="71" stroke="#CBD5E1" strokeWidth="1.2" />
+          <line x1="132" y1="106" x2="194" y2="76" stroke="#CBD5E1" strokeWidth="1.2" />
+          {/* Coral Bookmark Ribbon */}
+          <polygon points="154,84 162,80 164,102 156,100" fill="#F43F5E" />
+          <path d="M130 12 V30 M122 23 L130 31 L138 23" fill="none" stroke="#059669" strokeWidth="3" strokeLinecap="round" />
         </svg>
       );
 
     case "finish":
       return (
-        <svg viewBox="0 0 240 138" className="h-32 w-full" aria-hidden="true">
+        <svg viewBox="0 0 260 148" className="h-32 w-full" aria-hidden="true">
           {/* Empty Pegboard Below */}
-          <polygon points="44,96 120,68 196,96 120,124" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.8" />
-          {[0, 1, 2].map((r) =>
-            [0, 1, 2].map((c) => (
-              <circle key={`${r}-${c}`} cx={94 + c * 18 + r * 10} cy={92 + r * 6 - c * 4} r="2" fill="#94A3B8" />
-            ))
-          )}
-          {/* Fused Solid Piece Floating Above + Keyring */}
-          <g transform="translate(0, -14)">
-            <circle cx="150" cy="40" r="10" fill="none" stroke="#FACC15" strokeWidth="3.5" />
+          <polygon points="56,104 130,70 204,104 130,138" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.6" />
+          {/* Fused Solid Candy Heart Floating Above with Keyring */}
+          <g transform="translate(0, -10)">
+            <circle cx="164" cy="34" r="10" fill="none" stroke="#94A3B8" strokeWidth="3.5" />
+            <circle cx="152" cy="40" r="4" fill="none" stroke="#FACC15" strokeWidth="2.5" />
             <path
-              d="M120 78 C98 66 86 52 98 38 C108 28 120 38 120 44 C120 38 132 28 142 38 C154 52 142 66 120 78 Z"
+              d="M130 88 C102 72 88 54 102 38 C114 26 130 38 130 46 C130 38 146 26 158 38 C172 54 158 72 130 88 Z"
               fill="#EC4899"
               stroke="#0F172A"
               strokeWidth="2"
             />
-            <circle cx="109" cy="48" r="3" fill="#FDE047" />
-            <circle cx="120" cy="56" r="3" fill="#06B6D4" />
-            <circle cx="131" cy="48" r="3" fill="#34D399" />
+            <rect x="112" y="44" width="8" height="8" rx="3" fill="#F9A8D4" />
+            <rect x="122" y="48" width="8" height="8" rx="3" fill="#FDE047" />
+            <rect x="132" y="44" width="8" height="8" rx="3" fill="#34D399" />
+            <rect x="122" y="60" width="8" height="8" rx="3" fill="#06B6D4" />
           </g>
         </svg>
       );
