@@ -566,9 +566,9 @@ export default function TutorialCarouselRing() {
         <button
           type="button"
           onClick={openModal}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl bg-gradient-to-r from-pink-600 to-orange-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:opacity-95"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800"
         >
-          <Sparkles className="h-3.5 w-3.5" />
+          <Sparkles className="h-3.5 w-3.5 text-sky-300" />
           เปิดคู่มือ & โมเดล 3D เต็มหน้าจอ (STEP 0{current.step})
         </button>
       </div>
