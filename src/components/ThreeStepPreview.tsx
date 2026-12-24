@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { StepVisualType } from "@/lib/types";
 
 interface ThreeStepPreviewProps {
@@ -22,11 +23,91 @@ const HEART_7X7: string[][] = [
   ["", "", "", "#EC4899", "", "", ""],
 ];
 
+function createCuttingMatTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    // Rich OLFA-style deep teal craft cutting mat so white pegboard, beads & parchment pop clearly
+    ctx.fillStyle = "#115E59";
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle matte grain
+    ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
+    for (let i = 0; i < 400; i++) {
+      ctx.fillRect((i * 89) % 512, (i * 173) % 512, 2, 2);
+    }
+
+    // Fine 32px sub-grid
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 512; i += 32) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, 512);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(512, i);
+      ctx.stroke();
+    }
+
+    // Major 128px grid lines
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+    ctx.lineWidth = 1.8;
+    for (let i = 0; i <= 512; i += 128) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, 512);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(512, i);
+      ctx.stroke();
+    }
+
+    // Outer ruler border
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(14, 14, 484, 484);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function createParchmentTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#FFFDF5";
+    ctx.fillRect(0, 0, 256, 256);
+    // Subtle fibrous wax paper grain
+    for (let i = 0; i < 600; i++) {
+      const x = (i * 73) % 256;
+      const y = (i * 137) % 256;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(217, 119, 6, 0.04)" : "rgba(148, 163, 184, 0.05)";
+      ctx.fillRect(x, y, 6, 1.2);
+    }
+    ctx.strokeStyle = "rgba(244, 114, 182, 0.35)";
+    ctx.setLineDash([8, 6]);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(6, 6, 244, 244);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createRealisticBeadGeo(fused = false): THREE.LatheGeometry {
-  const outer = fused ? 0.255 : 0.23;
-  const inner = fused ? 0.032 : 0.088;
-  const h = fused ? 0.19 : 0.28;
-  const r = fused ? 0.04 : 0.032;
+  const outer = fused ? 0.228 : 0.195;
+  const inner = fused ? 0.028 : 0.078;
+  const h = fused ? 0.165 : 0.23;
+  const r = fused ? 0.036 : 0.028;
 
   const pts = [
     new THREE.Vector2(inner, 0),
@@ -34,126 +115,185 @@ function createRealisticBeadGeo(fused = false): THREE.LatheGeometry {
     new THREE.Vector2(outer, r),
     new THREE.Vector2(outer, h - r),
     new THREE.Vector2(outer - r, h),
-    new THREE.Vector2(inner + 0.015, h),
-    new THREE.Vector2(inner, h - 0.02),
+    new THREE.Vector2(inner + 0.012, h),
+    new THREE.Vector2(inner, h - 0.018),
     new THREE.Vector2(inner, 0),
   ];
-  return new THREE.LatheGeometry(pts, 24);
+  return new THREE.LatheGeometry(pts, 28);
 }
 
-function createRoundedBoardMesh(size: number, radius = 0.28, thickness = 0.14): THREE.Mesh {
-  const hs = size / 2;
+function buildPegboardAssembly(
+  boardSize: number,
+  gridN: number,
+  spacing: number
+): { group: THREE.Group; pins: THREE.InstancedMesh } {
+  const g = new THREE.Group();
+  const hs = boardSize / 2;
+  const rad = 0.22;
   const shape = new THREE.Shape();
-  shape.moveTo(-hs + radius, -hs);
-  shape.lineTo(hs - radius, -hs);
-  shape.quadraticCurveTo(hs, -hs, hs, -hs + radius);
-  shape.lineTo(hs, hs - radius);
-  shape.quadraticCurveTo(hs, hs, hs - radius, hs);
-  shape.lineTo(-hs + radius, hs);
-  shape.quadraticCurveTo(-hs, hs, -hs, hs - radius);
-  shape.lineTo(-hs, -hs + radius);
-  shape.quadraticCurveTo(-hs, -hs, -hs + radius, -hs);
+  shape.moveTo(-hs + rad, -hs);
+  shape.lineTo(hs - rad, -hs);
+  shape.quadraticCurveTo(hs, -hs, hs, -hs + rad);
+  shape.lineTo(hs, hs - rad);
+  shape.quadraticCurveTo(hs, hs, hs - rad, hs);
+  shape.lineTo(-hs + rad, hs);
+  shape.quadraticCurveTo(-hs, hs, -hs, hs - rad);
+  shape.lineTo(-hs, -hs + rad);
+  shape.quadraticCurveTo(-hs, -hs, -hs + rad, -hs);
 
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: thickness,
+  const plateGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.11,
     bevelEnabled: true,
-    bevelThickness: 0.02,
-    bevelSize: 0.02,
+    bevelThickness: 0.018,
+    bevelSize: 0.018,
     bevelSegments: 2,
   });
-  geo.rotateX(-Math.PI / 2);
+  plateGeo.rotateX(-Math.PI / 2);
 
-  const mat = new THREE.MeshPhysicalMaterial({
+  const plateMat = new THREE.MeshPhysicalMaterial({
     color: 0xf8fafc,
-    roughness: 0.18,
+    roughness: 0.16,
     metalness: 0.02,
     transparent: true,
     opacity: 0.92,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.12,
+  });
+  const plate = new THREE.Mesh(plateGeo, plateMat);
+  plate.position.y = -0.11;
+  plate.castShadow = true;
+  plate.receiveShadow = true;
+  g.add(plate);
+
+  // Subtle translucent peg pins (49 pins)
+  const pinGeo = new THREE.CylinderGeometry(0.036, 0.052, 0.22, 12);
+  const pinMat = new THREE.MeshPhysicalMaterial({
+    color: 0xe2e8f0,
+    roughness: 0.2,
     clearcoat: 0.5,
   });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.receiveShadow = true;
-  mesh.castShadow = true;
-  return mesh;
+  const pins = new THREE.InstancedMesh(pinGeo, pinMat, gridN * gridN);
+  const dummy = new THREE.Object3D();
+  const half = (gridN - 1) / 2;
+  let pi = 0;
+  for (let r = 0; r < gridN; r++) {
+    for (let c = 0; c < gridN; c++) {
+      dummy.position.set((c - half) * spacing, 0.1, (r - half) * spacing);
+      dummy.updateMatrix();
+      pins.setMatrixAt(pi++, dummy.matrix);
+    }
+  }
+  pins.instanceMatrix.needsUpdate = true;
+  pins.castShadow = true;
+  g.add(pins);
+
+  return { group: g, pins };
 }
 
 function buildPrecisionTweezers(): THREE.Group {
   const g = new THREE.Group();
   const steelMat = new THREE.MeshStandardMaterial({
-    color: 0x334155,
-    metalness: 0.85,
-    roughness: 0.22,
+    color: 0x94a3b8,
+    metalness: 0.94,
+    roughness: 0.18,
   });
 
   const makeArm = (sign: number) => {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 1.35, 0),
-      new THREE.Vector3(sign * 0.11, 0.85, 0),
-      new THREE.Vector3(sign * 0.095, 0.35, 0),
-      new THREE.Vector3(sign * 0.025, 0.0, 0),
+      new THREE.Vector3(0, 1.38, 0),
+      new THREE.Vector3(sign * 0.095, 0.92, 0),
+      new THREE.Vector3(sign * 0.08, 0.42, 0),
+      new THREE.Vector3(sign * 0.02, 0.0, 0),
     ]);
-    const geo = new THREE.TubeGeometry(curve, 20, 0.036, 8, false);
-    const m = new THREE.Mesh(geo, steelMat);
-    m.castShadow = true;
-    return m;
+    const geo = new THREE.TubeGeometry(curve, 22, 0.028, 10, false);
+    const mesh = new THREE.Mesh(geo, steelMat);
+    mesh.castShadow = true;
+    return mesh;
   };
 
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.16, 12), steelMat);
-  cap.position.y = 1.38;
-  cap.castShadow = true;
+  // Ribbed grip sleeve
+  const grip = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055, 0.055, 0.22, 14),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 })
+  );
+  grip.position.y = 1.28;
+  grip.castShadow = true;
 
-  g.add(makeArm(-1), makeArm(1), cap);
+  g.add(makeArm(-1), makeArm(1), grip);
   return g;
 }
 
-function buildBeadOrganizerBox(beadGeo: THREE.LatheGeometry): THREE.Group {
+function buildOrganizerBox(beadGeo: THREE.LatheGeometry): THREE.Group {
   const box = new THREE.Group();
-  const plasticMat = new THREE.MeshPhysicalMaterial({
-    color: 0xe0f2fe,
-    roughness: 0.18,
+  const trayMat = new THREE.MeshPhysicalMaterial({
+    color: 0xf8fafc,
+    roughness: 0.12,
+    clearcoat: 0.9,
     transparent: true,
-    opacity: 0.72,
-    clearcoat: 0.6,
+    opacity: 0.85,
   });
 
-  // Base + 4 walls + center cross dividers
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.06, 1.4), plasticMat);
-  base.receiveShadow = true;
+  const W = 1.95;
+  const D = 1.35;
+  const H = 0.28;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(W, 0.05, D), trayMat);
   base.castShadow = true;
+  base.receiveShadow = true;
   box.add(base);
 
-  const wallH = 0.28;
   const walls: Array<[number, number, number, number, number]> = [
-    [1.9, wallH, 0.06, 0, -0.67],
-    [1.9, wallH, 0.06, 0, 0.67],
-    [0.06, wallH, 1.4, -0.92, 0],
-    [0.06, wallH, 1.4, 0.92, 0],
-    [0.05, wallH * 0.9, 1.32, 0, 0],
-    [1.82, wallH * 0.9, 0.05, 0, 0],
+    [W, H, 0.05, 0, -D / 2 + 0.025],
+    [W, H, 0.05, 0, D / 2 - 0.025],
+    [0.05, H, D, -W / 2 + 0.025, 0],
+    [0.05, H, D, W / 2 - 0.025, 0],
+    [0.04, H * 0.88, D - 0.08, 0, 0],
+    [W - 0.08, H * 0.88, 0.04, 0, 0],
   ];
   walls.forEach(([w, h, d, x, z]) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), plasticMat);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), trayMat);
     m.position.set(x, h / 2, z);
     m.castShadow = true;
     box.add(m);
   });
 
-  // Fill 4 compartments with mini beads
+  // Hinged Open Lid tilted back at 72°
+  const lidPivot = new THREE.Group();
+  lidPivot.position.set(0, H, -D / 2 + 0.02);
+  lidPivot.rotation.x = -1.25;
+  const lid = new THREE.Mesh(
+    new THREE.BoxGeometry(W, 0.03, D),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xe0f2fe,
+      roughness: 0.08,
+      transparent: true,
+      opacity: 0.42,
+      clearcoat: 1.0,
+    })
+  );
+  lid.position.set(0, 0, D / 2);
+  lidPivot.add(lid);
+  box.add(lidPivot);
+
+  // Fill compartments cleanly with miniature beads
   const compColors = ["#FDE047", "#EC4899", "#06B6D4", "#34D399"];
-  const compOffsets: Array<[number, number]> = [
-    [-0.46, -0.34],
-    [0.46, -0.34],
-    [-0.46, 0.34],
-    [0.46, 0.34],
+  const centers: Array<[number, number]> = [
+    [-0.46, -0.32],
+    [0.46, -0.32],
+    [-0.46, 0.32],
+    [0.46, 0.32],
   ];
   compColors.forEach((hex, ci) => {
-    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.32 });
-    const [ox, oz] = compOffsets[ci];
-    for (let k = 0; k < 5; k++) {
+    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.25 });
+    const [cx, cz] = centers[ci];
+    for (let k = 0; k < 6; k++) {
       const b = new THREE.Mesh(beadGeo, mat);
-      b.scale.setScalar(0.68);
-      b.position.set(ox + ((k % 3) - 1) * 0.22, 0.08 + Math.floor(k / 3) * 0.08, oz + ((k % 2) - 0.5) * 0.18);
-      b.rotation.set((k % 2) * 0.4, k * 0.9, (k % 3) * 0.5);
+      b.scale.setScalar(0.66);
+      b.position.set(
+        cx + ((k % 3) - 1) * 0.21,
+        0.07 + Math.floor(k / 3) * 0.07,
+        cz + ((k % 2) - 0.5) * 0.17
+      );
+      b.rotation.set((k % 2) * 0.45, k * 0.85, (k % 3) * 0.4);
       b.castShadow = true;
       box.add(b);
     }
@@ -165,152 +305,155 @@ function buildBeadOrganizerBox(beadGeo: THREE.LatheGeometry): THREE.Group {
 function buildCraftIron(): THREE.Group {
   const iron = new THREE.Group();
 
-  // Teardrop metallic soleplate
   const soleShape = new THREE.Shape();
-  soleShape.moveTo(0, 1.05);
-  soleShape.bezierCurveTo(0.55, 0.55, 0.68, -0.35, 0.52, -0.82);
-  soleShape.quadraticCurveTo(0, -0.95, -0.52, -0.82);
-  soleShape.bezierCurveTo(-0.68, -0.35, -0.55, 0.55, 0, 1.05);
+  soleShape.moveTo(0, 0.95);
+  soleShape.bezierCurveTo(0.52, 0.48, 0.62, -0.32, 0.48, -0.76);
+  soleShape.quadraticCurveTo(0, -0.88, -0.48, -0.76);
+  soleShape.bezierCurveTo(-0.62, -0.32, -0.52, 0.48, 0, 0.95);
 
   const soleGeo = new THREE.ExtrudeGeometry(soleShape, {
-    depth: 0.1,
+    depth: 0.08,
     bevelEnabled: true,
     bevelSize: 0.02,
     bevelThickness: 0.02,
     bevelSegments: 2,
   });
   soleGeo.rotateX(-Math.PI / 2);
-  const soleMat = new THREE.MeshStandardMaterial({
-    color: 0xcbd5e1,
-    metalness: 0.85,
-    roughness: 0.18,
-  });
-  const sole = new THREE.Mesh(soleGeo, soleMat);
+  const sole = new THREE.Mesh(
+    soleGeo,
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.16 })
+  );
   sole.castShadow = true;
   iron.add(sole);
 
-  // Coral skirt housing
-  const skirtGeo = new THREE.ExtrudeGeometry(soleShape, {
+  const bodyGeo = new THREE.ExtrudeGeometry(soleShape, {
     depth: 0.22,
     bevelEnabled: true,
     bevelSize: 0.03,
     bevelThickness: 0.03,
     bevelSegments: 2,
   });
-  skirtGeo.rotateX(-Math.PI / 2);
-  const skirtMat = new THREE.MeshPhysicalMaterial({
-    color: 0xf97316,
-    roughness: 0.28,
-    clearcoat: 0.5,
-  });
-  const skirt = new THREE.Mesh(skirtGeo, skirtMat);
-  skirt.scale.set(0.92, 1, 0.92);
-  skirt.position.y = 0.11;
-  skirt.castShadow = true;
-  iron.add(skirt);
+  bodyGeo.rotateX(-Math.PI / 2);
+  const body = new THREE.Mesh(
+    bodyGeo,
+    new THREE.MeshPhysicalMaterial({ color: 0xf97316, roughness: 0.24, clearcoat: 0.65 })
+  );
+  body.scale.set(0.92, 1, 0.92);
+  body.position.y = 0.09;
+  body.castShadow = true;
+  iron.add(body);
 
-  // Sleek curved handle arch
   const handleCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.34, 0.38),
-    new THREE.Vector3(0, 0.78, 0.16),
-    new THREE.Vector3(0, 0.82, -0.38),
-    new THREE.Vector3(0, 0.32, -0.62),
+    new THREE.Vector3(0, 0.31, 0.32),
+    new THREE.Vector3(0, 0.74, 0.14),
+    new THREE.Vector3(0, 0.78, -0.36),
+    new THREE.Vector3(0, 0.29, -0.56),
   ]);
-  const handleGeo = new THREE.TubeGeometry(handleCurve, 24, 0.11, 12, false);
-  const handleMat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    roughness: 0.2,
-    clearcoat: 0.6,
-  });
-  const handle = new THREE.Mesh(handleGeo, handleMat);
+  const handle = new THREE.Mesh(
+    new THREE.TubeGeometry(handleCurve, 24, 0.095, 14, false),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.18, clearcoat: 0.7 })
+  );
   handle.castShadow = true;
   iron.add(handle);
 
-  // Temperature dial knob
   const dial = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.14, 0.14, 0.1, 18),
+    new THREE.CylinderGeometry(0.13, 0.13, 0.09, 18),
     new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 })
   );
-  dial.position.set(0, 0.38, -0.05);
+  dial.position.set(0, 0.36, -0.06);
   iron.add(dial);
+
+  // Subtle power cord curving behind iron
+  const cordCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.28, -0.68),
+    new THREE.Vector3(0.25, 0.32, -1.05),
+    new THREE.Vector3(0.55, 0.16, -1.4),
+  ]);
+  const cord = new THREE.Mesh(
+    new THREE.TubeGeometry(cordCurve, 16, 0.032, 8, false),
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+  );
+  iron.add(cord);
 
   return iron;
 }
 
-function buildHardcoverBook(): THREE.Group {
-  const book = new THREE.Group();
+function buildStackedCraftBooks(): THREE.Group {
+  const stack = new THREE.Group();
 
-  const coverMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0284c7,
-    roughness: 0.38,
-    clearcoat: 0.25,
-  });
-  const pageMat = new THREE.MeshStandardMaterial({
-    color: 0xfffbeb,
-    roughness: 0.75,
-  });
+  const makeBook = (w: number, h: number, d: number, coverHex: number, ribbonHex: number) => {
+    const b = new THREE.Group();
+    const coverMat = new THREE.MeshPhysicalMaterial({
+      color: coverHex,
+      roughness: 0.42,
+      clearcoat: 0.25,
+    });
+    const pageMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.8 });
 
-  // Top & Bottom cover boards
-  const topBoard = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.08, 2.75), coverMat);
-  topBoard.position.y = 0.54;
-  topBoard.castShadow = true;
-  topBoard.receiveShadow = true;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), coverMat);
+    top.position.y = h - 0.03;
+    top.castShadow = true;
+    top.receiveShadow = true;
 
-  const botBoard = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.08, 2.75), coverMat);
-  botBoard.position.y = 0.04;
-  botBoard.castShadow = true;
+    const bot = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), coverMat);
+    bot.position.y = 0.03;
+    bot.castShadow = true;
 
-  // Rounded Spine
-  const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 2.75, 16), coverMat);
-  spine.rotation.x = Math.PI / 2;
-  spine.position.set(-1.76, 0.29, 0);
-  spine.castShadow = true;
+    const spine = new THREE.Mesh(new THREE.CylinderGeometry(h / 2, h / 2, d, 16), coverMat);
+    spine.rotation.x = Math.PI / 2;
+    spine.position.set(-w / 2 + 0.02, h / 2, 0);
+    spine.castShadow = true;
 
-  // Cream Page Block recessed slightly inside cover
-  const pages = new THREE.Mesh(new THREE.BoxGeometry(3.42, 0.44, 2.62), pageMat);
-  pages.position.set(0.04, 0.29, 0);
-  pages.castShadow = true;
+    const pages = new THREE.Mesh(new THREE.BoxGeometry(w - 0.12, h - 0.12, d - 0.12), pageMat);
+    pages.position.set(0.03, h / 2, 0);
+    pages.castShadow = true;
 
-  // Coral ribbon bookmark sticking out
-  const ribbon = new THREE.Mesh(
-    new THREE.BoxGeometry(0.14, 0.02, 0.55),
-    new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.5 })
-  );
-  ribbon.position.set(0.7, 0.09, 1.48);
+    const ribbon = new THREE.Mesh(
+      new THREE.BoxGeometry(0.11, 0.018, 0.44),
+      new THREE.MeshStandardMaterial({ color: ribbonHex, roughness: 0.5 })
+    );
+    ribbon.position.set(w * 0.2, 0.07, d / 2 + 0.14);
 
-  book.add(topBoard, botBoard, spine, pages, ribbon);
-  return book;
+    b.add(top, bot, spine, pages, ribbon);
+    return b;
+  };
+
+  const bottomBook = makeBook(3.3, 0.52, 2.5, 0x0284c7, 0xf43f5e);
+  const topBook = makeBook(2.55, 0.38, 1.95, 0xf59e0b, 0x10b981);
+  topBook.position.set(0.08, 0.52, 0.05);
+  topBook.rotation.y = 0.18;
+
+  stack.add(bottomBook, topBook);
+  return stack;
 }
 
-function buildKeychainAssembly(): THREE.Group {
+function buildKeychainHardware(): THREE.Group {
   const kc = new THREE.Group();
+  const chromeMat = new THREE.MeshStandardMaterial({
+    color: 0xf1f5f9,
+    metalness: 0.96,
+    roughness: 0.12,
+  });
   const goldMat = new THREE.MeshStandardMaterial({
     color: 0xfacc15,
-    metalness: 0.9,
-    roughness: 0.16,
-  });
-  const silverMat = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
     metalness: 0.92,
     roughness: 0.15,
   });
 
-  // Large split keyring
-  const splitRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.045, 12, 28), silverMat);
-  splitRing.position.set(0, 0, -0.78);
-  splitRing.rotation.x = Math.PI / 2;
-  splitRing.castShadow = true;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.04, 14, 30), chromeMat);
+  ring.position.set(0, 0, -0.78);
+  ring.rotation.x = Math.PI / 2;
+  ring.castShadow = true;
 
-  // Chain links
-  const link1 = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, 10, 18), silverMat);
-  link1.position.set(0, 0, -0.34);
+  const link1 = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.028, 10, 18), chromeMat);
+  link1.position.set(0, 0, -0.38);
   link1.rotation.y = Math.PI / 2;
 
-  const link2 = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 10, 18), goldMat);
-  link2.position.set(0, 0, -0.14);
+  const link2 = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.026, 10, 18), goldMat);
+  link2.position.set(0, 0, -0.18);
   link2.rotation.x = Math.PI / 2;
 
-  kc.add(splitRing, link1, link2);
+  kc.add(ring, link1, link2);
   return kc;
 }
 
@@ -339,118 +482,107 @@ export default function ThreeStepPreview({
       return;
     }
 
-    const width = Math.max(220, container.clientWidth || 360);
-    const height = Math.max(220, container.clientHeight || 360);
+    const width = Math.max(240, container.clientWidth || 380);
+    const height = Math.max(240, container.clientHeight || 380);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 0.94;
     container.replaceChildren();
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
-    const baseDist = 7.4;
-    camera.position.set(0, 4.7, baseDist);
+
+    // Procedural Studio RoomEnvironment for crisp metallic & acrylic reflections
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmrem.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+
+    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
+    const baseDist = visualType === "prep" ? 7.35 : 6.45;
+    camera.position.set(0, 4.3, baseDist);
     camera.lookAt(0, 0.2, 0);
 
-    // Rich Studio 3-Point + Hemisphere Lighting
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.15);
-    scene.add(hemi);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.52));
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
-    keyLight.position.set(4.5, 8.5, 5.5);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(4.5, 9, 5.5);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 22;
-    keyLight.shadow.camera.left = -5;
-    keyLight.shadow.camera.right = 5;
-    keyLight.shadow.camera.top = 5;
-    keyLight.shadow.camera.bottom = -5;
-    keyLight.shadow.bias = -0.001;
+    keyLight.shadow.camera.left = -5.5;
+    keyLight.shadow.camera.right = 5.5;
+    keyLight.shadow.camera.top = 5.5;
+    keyLight.shadow.camera.bottom = -5.5;
+    keyLight.shadow.bias = -0.0008;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(new THREE.Color(accentHex), 0.55);
+    const rimLight = new THREE.DirectionalLight(new THREE.Color(accentHex), 0.45);
     rimLight.position.set(-5, 4, -4);
     scene.add(rimLight);
 
     const group = new THREE.Group();
     scene.add(group);
 
-    // Clean Studio Cutting Mat Pad underneath
-    const matDisk = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.45, 3.45, 0.04, 48),
-      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.88 })
+    // Realistic Craft Cutting Mat Desk Base (no overlap, high contrast!)
+    const matTex = createCuttingMatTexture();
+    const cuttingMat = new THREE.Mesh(
+      new THREE.BoxGeometry(6.6, 0.06, 5.2),
+      new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.72 })
     );
-    matDisk.position.y = -0.2;
-    matDisk.receiveShadow = true;
-    group.add(matDisk);
+    cuttingMat.position.y = -0.19;
+    cuttingMat.receiveShadow = true;
+    cuttingMat.castShadow = true;
+    group.add(cuttingMat);
 
-    const matRing = new THREE.Mesh(
-      new THREE.RingGeometry(3.32, 3.38, 48),
-      new THREE.MeshBasicMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide })
-    );
-    matRing.rotation.x = -Math.PI / 2;
-    matRing.position.y = -0.175;
-    group.add(matRing);
-
-    // 7x7 Realistic Pegboard
+    // Clean 7x7 Pegboard Assembly
     const gridN = 7;
-    const spacing = 0.52;
+    const spacing = 0.44;
     const half = (gridN - 1) / 2;
-    const board = createRoundedBoardMesh(4.1, 0.3, 0.14);
-    board.position.y = -0.16;
-    group.add(board);
-
-    // 49 Instanced Peg Pins
-    const pinGeo = new THREE.CylinderGeometry(0.058, 0.072, 0.28, 12);
-    const pinMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3 });
-    const pinInst = new THREE.InstancedMesh(pinGeo, pinMat, gridN * gridN);
-    const dummy = new THREE.Object3D();
-    let pi = 0;
-    for (let r = 0; r < gridN; r++) {
-      for (let c = 0; c < gridN; c++) {
-        dummy.position.set((c - half) * spacing, 0.08, (r - half) * spacing);
-        dummy.updateMatrix();
-        pinInst.setMatrixAt(pi++, dummy.matrix);
-      }
-    }
-    pinInst.instanceMatrix.needsUpdate = true;
-    pinInst.castShadow = true;
-    group.add(pinInst);
+    const boardSize = visualType === "prep" ? 3.25 : 3.55;
+    const { group: pegboard } = buildPegboardAssembly(boardSize, gridN, spacing);
+    pegboard.position.y = -0.05;
+    group.add(pegboard);
 
     const isFused = visualType === "iron" || visualType === "flip" || visualType === "finish";
     const beadGeo = createRealisticBeadGeo(isFused);
     const patternGroup = new THREE.Group();
     group.add(patternGroup);
 
-    // Populate beads according to step
-    if (visualType === "prep") {
-      // Organizer box + Tweezers + Parchment roll beside bare pegboard
-      board.position.set(-0.55, -0.16, 0.25);
-      pinInst.position.set(-0.55, 0, 0.25);
+    let parchmentTex: THREE.CanvasTexture | null = null;
+    let animatedTweezers: THREE.Group | null = null;
+    let parchmentSheet: THREE.Mesh | null = null;
+    let ironGroup: THREE.Group | null = null;
+    let heatHalo: THREE.Mesh | null = null;
+    let booksGroup: THREE.Group | null = null;
 
-      const organizer = buildBeadOrganizerBox(beadGeo);
-      organizer.position.set(1.55, -0.14, -1.05);
-      organizer.rotation.y = -0.35;
+    if (visualType === "prep") {
+      // ZERO overlap layout on the 6.6 x 5.2 Cutting Mat:
+      // Pegboard left-front; Rolled Wax Paper far-back-left; Organizer Tray top-right; Tweezers bottom-right!
+      pegboard.position.set(-1.15, -0.05, 0.45);
+
+      const organizer = buildOrganizerBox(beadGeo);
+      organizer.position.set(1.65, -0.14, -0.95);
+      organizer.rotation.y = -0.25;
       group.add(organizer);
 
       const tweezers = buildPrecisionTweezers();
-      tweezers.position.set(1.55, -0.05, 0.85);
+      tweezers.position.set(1.55, -0.11, 1.45);
       tweezers.rotation.set(Math.PI / 2, 0, 0.55);
       group.add(tweezers);
 
-      // Rolled Parchment Paper cylinder
+      parchmentTex = createParchmentTexture();
       const roll = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.24, 2.2, 20),
-        new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.7 })
+        new THREE.CylinderGeometry(0.22, 0.22, 2.35, 24),
+        new THREE.MeshStandardMaterial({ map: parchmentTex, roughness: 0.55 })
       );
       roll.rotation.z = Math.PI / 2;
-      roll.rotation.y = 0.25;
-      roll.position.set(-0.4, 0.07, -1.85);
+      roll.rotation.y = 0.14;
+      roll.position.set(-1.15, 0.06, -1.75);
       roll.castShadow = true;
       group.add(roll);
     } else {
@@ -458,13 +590,13 @@ export default function ThreeStepPreview({
         for (let c = 0; c < gridN; c++) {
           const hex = HEART_7X7[r][c];
           if (!hex) continue;
-          // Step 2: leave top-right 3 beads unplaced so bare peg pins show clearly!
           if (visualType === "place" && r <= 1 && c >= 4) continue;
 
-          const mat = new THREE.MeshStandardMaterial({
+          const mat = new THREE.MeshPhysicalMaterial({
             color: new THREE.Color(hex),
-            roughness: isFused ? 0.2 : 0.34,
-            metalness: 0.04,
+            roughness: isFused ? 0.18 : 0.3,
+            metalness: 0.02,
+            clearcoat: isFused ? 0.65 : 0.25,
           });
           const b = new THREE.Mesh(beadGeo, mat);
           b.position.set((c - half) * spacing, 0.0, (r - half) * spacing);
@@ -475,38 +607,31 @@ export default function ThreeStepPreview({
       }
     }
 
-    // Animated step-specific props
-    let animatedTweezers: THREE.Group | null = null;
-    let parchmentSheet: THREE.Mesh | null = null;
-    let ironGroup: THREE.Group | null = null;
-    let heatHalo: THREE.Mesh | null = null;
-    let bookGroup: THREE.Group | null = null;
-
     if (visualType === "place") {
       animatedTweezers = buildPrecisionTweezers();
       const heldBead = new THREE.Mesh(
         beadGeo,
-        new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.32 })
+        new THREE.MeshPhysicalMaterial({ color: 0xec4899, roughness: 0.28, clearcoat: 0.3 })
       );
-      heldBead.position.set(0, -0.1, 0);
+      heldBead.position.set(0, -0.09, 0);
       heldBead.castShadow = true;
       animatedTweezers.add(heldBead);
-      animatedTweezers.position.set(1.04, 0.55, -1.04);
-      animatedTweezers.rotation.z = -0.2;
+      animatedTweezers.position.set((5 - half) * spacing, 0.52, (1 - half) * spacing);
+      animatedTweezers.rotation.z = -0.18;
       group.add(animatedTweezers);
     }
 
     if (visualType === "paper" || visualType === "iron") {
-      // Subdivided curved translucent parchment paper
-      const sheetGeo = new THREE.PlaneGeometry(4.85, 4.85, 16, 16);
+      parchmentTex = createParchmentTexture();
+      const sheetGeo = new THREE.PlaneGeometry(4.35, 4.35, 16, 16);
       sheetGeo.rotateX(-Math.PI / 2);
       const posAttr = sheetGeo.attributes.position;
       for (let i = 0; i < posAttr.count; i++) {
         const px = posAttr.getX(i);
         const pz = posAttr.getZ(i);
-        const edgeDist = Math.max(Math.abs(px), Math.abs(pz)) / 2.4;
+        const edgeDist = Math.max(Math.abs(px), Math.abs(pz)) / 2.15;
         if (edgeDist > 0.72) {
-          posAttr.setY(i, Math.pow(edgeDist - 0.72, 2) * 0.45);
+          posAttr.setY(i, Math.pow(edgeDist - 0.72, 2) * 0.38);
         }
       }
       sheetGeo.computeVertexNormals();
@@ -514,66 +639,66 @@ export default function ThreeStepPreview({
       parchmentSheet = new THREE.Mesh(
         sheetGeo,
         new THREE.MeshPhysicalMaterial({
-          color: 0xffffff,
-          roughness: 0.65,
+          map: parchmentTex,
+          roughness: 0.58,
           transparent: true,
-          opacity: 0.68,
+          opacity: 0.72,
           side: THREE.DoubleSide,
         })
       );
-      parchmentSheet.position.y = visualType === "paper" ? 0.42 : 0.24;
+      parchmentSheet.position.y = visualType === "paper" ? 0.38 : 0.21;
       group.add(parchmentSheet);
     }
 
     if (visualType === "iron") {
       ironGroup = buildCraftIron();
-      ironGroup.position.set(0, 0.29, 0);
+      ironGroup.position.set(0, 0.25, 0);
       group.add(ironGroup);
 
-      const haloGeo = new THREE.RingGeometry(0.45, 1.3, 32);
+      const haloGeo = new THREE.RingGeometry(0.42, 1.15, 32);
       haloGeo.rotateX(-Math.PI / 2);
       heatHalo = new THREE.Mesh(
         haloGeo,
         new THREE.MeshBasicMaterial({
           color: 0xfb923c,
           transparent: true,
-          opacity: 0.32,
+          opacity: 0.3,
           side: THREE.DoubleSide,
         })
       );
-      heatHalo.position.y = 0.26;
+      heatHalo.position.y = 0.22;
       group.add(heatHalo);
     }
 
     if (visualType === "flip") {
-      // Paper underneath + Heavy Hardcover Book pressing flat
+      parchmentTex = createParchmentTexture();
       const paperUnder = new THREE.Mesh(
-        new THREE.BoxGeometry(4.5, 0.02, 4.5),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 })
+        new THREE.BoxGeometry(4.1, 0.02, 4.1),
+        new THREE.MeshStandardMaterial({ map: parchmentTex, transparent: true, opacity: 0.8 })
       );
-      paperUnder.position.y = 0.21;
+      paperUnder.position.y = 0.18;
       group.add(paperUnder);
 
-      bookGroup = buildHardcoverBook();
-      bookGroup.position.y = 0.25;
-      bookGroup.rotation.y = 0.14;
-      group.add(bookGroup);
+      booksGroup = buildStackedCraftBooks();
+      booksGroup.position.y = 0.21;
+      booksGroup.rotation.y = 0.12;
+      group.add(booksGroup);
     }
 
     if (visualType === "finish") {
-      // Fused Candy Heart lifted gracefully above empty pegboard with Keychain attached!
-      const keychain = buildKeychainAssembly();
-      keychain.position.set(0, 0.1, -2.05);
+      pegboard.position.set(-0.35, -0.05, 0.35);
+      const keychain = buildKeychainHardware();
+      keychain.position.set(0, 0.08, -1.65);
       patternGroup.add(keychain);
-      patternGroup.position.y = 0.95;
-      patternGroup.rotation.x = -0.18;
+      patternGroup.position.set(0.15, 0.88, -0.1);
+      patternGroup.rotation.x = -0.24;
     }
 
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
-    let rotY = 0.44;
-    let rotX = 0.18;
+    let rotY = 0.36;
+    let rotX = 0.12;
 
     const canvas = renderer.domElement;
     const onPointerDown = (e: PointerEvent) => {
@@ -585,7 +710,7 @@ export default function ThreeStepPreview({
     const onPointerMove = (e: PointerEvent) => {
       if (!isDragging || !interactive) return;
       rotY += (e.clientX - prevX) * 0.012;
-      rotX = Math.max(-0.45, Math.min(0.85, rotX + (e.clientY - prevY) * 0.01));
+      rotX = Math.max(-0.4, Math.min(0.85, rotX + (e.clientY - prevY) * 0.01));
       prevX = e.clientX;
       prevY = e.clientY;
     };
@@ -601,8 +726,8 @@ export default function ThreeStepPreview({
 
     const ro = new ResizeObserver(() => {
       if (!renderer || !container) return;
-      const w = Math.max(220, container.clientWidth);
-      const h = Math.max(220, container.clientHeight);
+      const w = Math.max(240, container.clientWidth);
+      const h = Math.max(240, container.clientHeight);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -615,35 +740,35 @@ export default function ThreeStepPreview({
       rafId = window.requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
       if (!isDragging) {
-        rotY += 0.0035;
+        rotY += 0.003;
       }
       group.rotation.y = rotY;
       group.rotation.x = rotX * 0.35;
 
       if (animatedTweezers) {
-        animatedTweezers.position.y = 0.34 + Math.abs(Math.sin(t * 2.1)) * 0.38;
+        animatedTweezers.position.y = 0.3 + Math.abs(Math.sin(t * 2.0)) * 0.36;
       }
       if (parchmentSheet && visualType === "paper") {
-        parchmentSheet.position.y = 0.38 + Math.sin(t * 2) * 0.09;
+        parchmentSheet.position.y = 0.34 + Math.sin(t * 1.9) * 0.08;
       }
       if (ironGroup && heatHalo) {
-        const ix = Math.cos(t * 1.9) * 0.48;
-        const iz = Math.sin(t * 1.9) * 0.48;
-        ironGroup.position.set(ix, 0.28, iz);
-        ironGroup.rotation.y = Math.sin(t * 0.95) * 0.25;
-        heatHalo.position.set(ix, 0.25, iz);
+        const ix = Math.cos(t * 1.8) * 0.45;
+        const iz = Math.sin(t * 1.8) * 0.45;
+        ironGroup.position.set(ix, 0.25, iz);
+        ironGroup.rotation.y = Math.sin(t * 0.9) * 0.22;
+        heatHalo.position.set(ix, 0.22, iz);
         const hs = 1 + Math.sin(t * 4.5) * 0.08;
         heatHalo.scale.set(hs, hs, 1);
       }
-      if (bookGroup) {
-        bookGroup.position.y = 0.23 + Math.abs(Math.sin(t * 1.4)) * 0.14;
+      if (booksGroup) {
+        booksGroup.position.y = 0.2 + Math.abs(Math.sin(t * 1.35)) * 0.1;
       }
       if (visualType === "finish") {
-        patternGroup.position.y = 0.92 + Math.sin(t * 2) * 0.12;
+        patternGroup.position.y = 0.85 + Math.sin(t * 1.9) * 0.1;
       }
 
       const zDist = baseDist / Math.max(0.65, Math.min(2.0, zoomRef.current));
-      camera.position.set(0, 4.7 / Math.max(0.7, zoomRef.current * 0.9), zDist);
+      camera.position.set(0, 4.3 / Math.max(0.7, zoomRef.current * 0.9), zDist);
       camera.lookAt(0, 0.2, 0);
 
       renderer?.render(scene, camera);
@@ -658,6 +783,11 @@ export default function ThreeStepPreview({
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("pointerup", onPointerUp);
       }
+      matTex.dispose();
+      parchmentTex?.dispose();
+      envRT.dispose();
+      roomEnv.dispose();
+      pmrem.dispose();
       renderer?.dispose();
     };
   }, [visualType, accentHex, interactive]);
