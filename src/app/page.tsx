@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarHeart, Layers, Sparkles } from "lucide-react";
+import { CalendarHeart } from "lucide-react";
 import { useEffect, useState } from "react";
 import FestiveParallaxBg from "@/components/FestiveParallaxBg";
 import TutorialCarouselRing from "@/components/TutorialCarouselRing";
@@ -89,34 +89,6 @@ export default function HomePage() {
       </header>
 
       <main className="relative z-10 pb-16">
-        {/* Minimal Glassmorphism Hero Banner */}
-        <section className="mx-auto max-w-6xl px-4 pt-8 pb-4 text-center sm:px-6 sm:pt-12">
-          <div className="glass-card rounded-3xl px-6 py-8 sm:px-10 sm:py-10">
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3.5 py-1 text-xs font-bold text-cyan-950">
-              <Sparkles className="h-3.5 w-3.5 text-cyan-700" />
-              Iron-on Perler / Hama Beads • Three.js 3D Guide
-            </div>
-            <h1 className="mt-4 font-heading text-3xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">
-              สตูดิโอเม็ดบีดรีดร้อน{" "}
-              <span className="bg-gradient-to-r from-pink-600 via-orange-500 to-cyan-600 bg-clip-text text-transparent">
-                3 มิติ
-              </span>
-            </h1>
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-700 sm:text-base">
-              เรียนรู้การทำเม็ดบีดรีดร้อนทั้ง 6 ขั้นตอนแบบการ์ดโค้ง 3 มิติ คลิกเพื่อหมุนชมโมเดล 3D และอ่านวิธีทำละเอียดเต็มหน้าจอ
-            </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <a
-                href="#tutorial"
-                className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800"
-              >
-                <Layers className="h-4 w-4 text-yellow-300" />
-                ดูขั้นตอน 1–6 แบบ 3D
-              </a>
-            </div>
-          </div>
-        </section>
-
         {/* 6-Step Circular Carousel Ring + Fullscreen 3D Modal */}
         <TutorialCarouselRing />
       </main>
