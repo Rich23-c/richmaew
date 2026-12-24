@@ -376,7 +376,7 @@ export default function ThreePegboardWorkbench({
       className="relative z-10 mx-auto max-w-6xl px-4 py-8 sm:px-6"
       aria-label="กระดานเม็ดบีด 3 มิติแบบโต้ตอบ"
     >
-      <div className="candy-shadow overflow-hidden rounded-3xl border border-white bg-white/95 backdrop-blur-sm">
+      <div className="glass-card overflow-hidden rounded-3xl">
         {/* Top Workbench Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 sm:px-6">
           <div>

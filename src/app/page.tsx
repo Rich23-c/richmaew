@@ -8,14 +8,16 @@ import FestiveParallaxBg from "@/components/FestiveParallaxBg";
 import LocalCommandAssistant from "@/components/LocalCommandAssistant";
 import ThreePegboardWorkbench from "@/components/ThreePegboardWorkbench";
 import TutorialCarouselRing from "@/components/TutorialCarouselRing";
-import { DEFAULT_PATTERN, FESTIVE_THEMES } from "@/lib/perlerData";
-import type { BeadPattern, FestiveThemeId } from "@/lib/types";
+import { DEFAULT_PATTERN, FESTIVE_THEMES, getSeasonalThemeByMonth } from "@/lib/perlerData";
+import type { BeadPattern, FestiveThemeId, SeasonalThemeSelection } from "@/lib/types";
 
 const PATTERN_STORAGE_KEY = "perler3d_pattern_v1";
-const THEME_STORAGE_KEY = "perler3d_theme_v1";
+const THEME_STORAGE_KEY = "perler3d_theme_v2";
 
 export default function HomePage() {
-  const [themeId, setThemeId] = useState<FestiveThemeId>("newyear");
+  const autoThemeId = getSeasonalThemeByMonth();
+  const [themeSelection, setThemeSelection] = useState<SeasonalThemeSelection>("auto");
+  const themeId: FestiveThemeId = themeSelection === "auto" ? autoThemeId : themeSelection;
   const [pattern, setPattern] = useState<BeadPattern>(DEFAULT_PATTERN);
   const [activeColorId, setActiveColorId] = useState<string>("P79");
   const [exportPngSignal, setExportPngSignal] = useState(0);
@@ -23,9 +25,9 @@ export default function HomePage() {
   // Client-side persistence via localStorage (Zero Supabase & Zero external AI API)
   useEffect(() => {
     try {
-      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) as FestiveThemeId | null;
-      if (savedTheme && FESTIVE_THEMES[savedTheme]) {
-        setThemeId(savedTheme);
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) as SeasonalThemeSelection | null;
+      if (savedTheme === "auto" || (savedTheme && FESTIVE_THEMES[savedTheme])) {
+        setThemeSelection(savedTheme);
       }
       const savedPattern = localStorage.getItem(PATTERN_STORAGE_KEY);
       if (savedPattern) {
@@ -37,8 +39,8 @@ export default function HomePage() {
     } catch {}
   }, []);
 
-  const updateTheme = (nextTheme: FestiveThemeId) => {
-    setThemeId(nextTheme);
+  const updateTheme = (nextTheme: SeasonalThemeSelection) => {
+    setThemeSelection(nextTheme);
     try {
       localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
     } catch {}
@@ -72,7 +74,7 @@ export default function HomePage() {
       />
 
       {/* Sticky Glass Navbar */}
-      <header className="sticky top-0 z-40 border-b border-white/70 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-white/70 bg-white/75 backdrop-blur-lg">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <a href="#tutorial" className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 via-amber-400 to-cyan-400 p-0.5 shadow-sm">
@@ -110,14 +112,17 @@ export default function HomePage() {
             <label htmlFor="festive-theme-select" className="sr-only">
               เลือกธีมเม็ดบีดตามเทศกาล
             </label>
-            <div className="flex items-center gap-1.5 rounded-2xl border border-slate-300 bg-white px-3 py-1.5 shadow-2xs">
-              <CalendarHeart className="h-4 w-4 text-pink-600" />
+            <div className="flex items-center gap-1.5 rounded-2xl border border-sky-200/80 bg-white/80 px-3 py-1.5 shadow-2xs backdrop-blur-md">
+              <CalendarHeart className="h-4 w-4 text-sky-600" />
               <select
                 id="festive-theme-select"
-                value={themeId}
-                onChange={(e) => updateTheme(e.target.value as FestiveThemeId)}
+                value={themeSelection}
+                onChange={(e) => updateTheme(e.target.value as SeasonalThemeSelection)}
                 className="cursor-pointer bg-transparent text-xs font-bold text-slate-900 focus:outline-none"
               >
+                <option value="auto">
+                  ✨ อัตโนมัติ ({FESTIVE_THEMES[autoThemeId].labelTh})
+                </option>
                 {Object.values(FESTIVE_THEMES).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.badgeEmoji} ธีม: {t.labelTh}
@@ -130,9 +135,9 @@ export default function HomePage() {
       </header>
 
       <main className="relative z-10">
-        {/* Vibrant Candy Craft Hero Banner */}
+        {/* Minimal Glassmorphism Hero Banner */}
         <section className="mx-auto max-w-6xl px-4 pt-8 pb-4 text-center sm:px-6 sm:pt-12">
-          <div className="candy-shadow rounded-3xl border border-white bg-white/88 px-6 py-8 backdrop-blur-sm sm:px-10 sm:py-10">
+          <div className="glass-card rounded-3xl px-6 py-8 sm:px-10 sm:py-10">
             <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3.5 py-1 text-xs font-bold text-cyan-950">
               <Sparkles className="h-3.5 w-3.5 text-cyan-700" />
               Iron-on Perler / Hama Beads • Three.js 3D & Offline Pattern Studio

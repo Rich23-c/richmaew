@@ -362,7 +362,7 @@ export default function TutorialCarouselRing() {
         onPointerCancel={handlePointerUp}
         data-carousel-step={current.step}
         style={{ perspective: "1350px" }}
-        className="relative mx-auto flex h-[430px] w-full select-none items-center justify-center overflow-hidden rounded-3xl border border-white/80 bg-white/55 px-2 shadow-sm backdrop-blur-xs cursor-grab active:cursor-grabbing sm:h-[465px]"
+        className="glass-card relative mx-auto flex h-[430px] w-full select-none items-center justify-center overflow-hidden rounded-3xl px-2 cursor-grab active:cursor-grabbing sm:h-[465px]"
       >
         {/* Subtle Panoramic Horizon Track */}
         <div
@@ -485,7 +485,7 @@ export default function TutorialCarouselRing() {
       </div>
 
       {/* Bottom Step Indicator Bar & Expand CTA */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white bg-white/90 px-4 py-3 shadow-xs backdrop-blur-xs">
+      <div className="glass-card mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {TUTORIAL_STEPS.map((s, idx) => {
             const active = idx === activeIndex;

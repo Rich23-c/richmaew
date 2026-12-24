@@ -293,11 +293,11 @@ export const TUTORIAL_STEPS: TutorialStepDetail[] = [
 export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
   newyear: {
     id: "newyear",
-    labelTh: "ปีใหม่ / คริสต์มาส",
-    labelEn: "New Year & Xmas",
+    labelTh: "คริสต์มาส / ปีใหม่",
+    labelEn: "Christmas & New Year",
     badgeEmoji: "🎄",
-    gradientClass: "from-emerald-100/70 via-amber-50/70 to-rose-100/70",
-    accentHexes: ["#22C55E", "#EF4444", "#FDE047", "#FFFFFF"],
+    gradientClass: "from-white via-[#F3F8FF] to-[#E3F0FF]",
+    accentHexes: ["#38BDF8", "#22C55E", "#EF4444", "#FDE047"],
     motifs: [
       {
         title: "ต้นคริสต์มาส",
@@ -319,40 +319,13 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
       },
     ],
   },
-  valentine: {
-    id: "valentine",
-    labelTh: "วาเลนไทน์",
-    labelEn: "Valentine's",
-    badgeEmoji: "💖",
-    gradientClass: "from-pink-100/80 via-rose-50/70 to-fuchsia-100/70",
-    accentHexes: ["#EC4899", "#F9A8D4", "#EF4444", "#FFFFFF"],
-    motifs: [
-      {
-        title: "หัวใจพาสเทล",
-        matrix: [
-          ["", "#EC4899", "", "#EC4899", ""],
-          ["#EC4899", "#F9A8D4", "#EC4899", "#F9A8D4", "#EC4899"],
-          ["", "#EC4899", "#F9A8D4", "#EC4899", ""],
-          ["", "", "#EC4899", "", ""],
-        ],
-      },
-      {
-        title: "จดหมายรัก",
-        matrix: [
-          ["#FFFFFF", "#FFFFFF", "#EC4899", "#FFFFFF", "#FFFFFF"],
-          ["#FFFFFF", "#F9A8D4", "#EF4444", "#F9A8D4", "#FFFFFF"],
-          ["#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
-        ],
-      },
-    ],
-  },
   cny: {
     id: "cny",
     labelTh: "ตรุษจีน",
     labelEn: "Chinese New Year",
     badgeEmoji: "🏮",
-    gradientClass: "from-red-100/75 via-amber-100/70 to-orange-100/70",
-    accentHexes: ["#EF4444", "#FDE047", "#FB923C", "#FFFFFF"],
+    gradientClass: "from-white via-[#FFF7F2] to-[#EAF3FF]",
+    accentHexes: ["#EF4444", "#F59E0B", "#FDE047", "#FB7185"],
     motifs: [
       {
         title: "โคมแดงมงคล",
@@ -379,8 +352,8 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
     labelTh: "สงกรานต์",
     labelEn: "Songkran Splash",
     badgeEmoji: "💦",
-    gradientClass: "from-cyan-100/75 via-sky-50/70 to-emerald-100/70",
-    accentHexes: ["#06B6D4", "#38BDF8", "#FDE047", "#34D399"],
+    gradientClass: "from-white via-[#EFF9FF] to-[#DFF3FF]",
+    accentHexes: ["#06B6D4", "#38BDF8", "#60A5FA", "#34D399"],
     motifs: [
       {
         title: "หยดน้ำสงกรานต์",
@@ -401,12 +374,66 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
       },
     ],
   },
+  loykrathong: {
+    id: "loykrathong",
+    labelTh: "ลอยกระทง",
+    labelEn: "Loy Krathong",
+    badgeEmoji: "🪷",
+    gradientClass: "from-[#F8FBFF] via-[#EEF5FF] to-[#E2EEFF]",
+    accentHexes: ["#F59E0B", "#FDE047", "#38BDF8", "#F472B6"],
+    motifs: [
+      {
+        title: "โคมลอยทอง",
+        matrix: [
+          ["", "#F59E0B", "#FDE047", "#F59E0B", ""],
+          ["#F59E0B", "#FDE047", "#FEF3C7", "#FDE047", "#F59E0B"],
+          ["", "#F59E0B", "#FDE047", "#F59E0B", ""],
+          ["", "", "#F97316", "", ""],
+        ],
+      },
+      {
+        title: "กระทงดอกบัว",
+        matrix: [
+          ["", "", "#FDE047", "", ""],
+          ["", "#F472B6", "#F9A8D4", "#F472B6", ""],
+          ["#34D399", "#22C55E", "#34D399", "#22C55E", "#34D399"],
+        ],
+      },
+    ],
+  },
+  valentine: {
+    id: "valentine",
+    labelTh: "วาเลนไทน์",
+    labelEn: "Valentine's",
+    badgeEmoji: "💖",
+    gradientClass: "from-white via-[#F6F8FF] to-[#FCEEF6]",
+    accentHexes: ["#EC4899", "#F9A8D4", "#38BDF8", "#EF4444"],
+    motifs: [
+      {
+        title: "หัวใจพาสเทล",
+        matrix: [
+          ["", "#EC4899", "", "#EC4899", ""],
+          ["#EC4899", "#F9A8D4", "#EC4899", "#F9A8D4", "#EC4899"],
+          ["", "#EC4899", "#F9A8D4", "#EC4899", ""],
+          ["", "", "#EC4899", "", ""],
+        ],
+      },
+      {
+        title: "จดหมายรัก",
+        matrix: [
+          ["#FFFFFF", "#FFFFFF", "#EC4899", "#FFFFFF", "#FFFFFF"],
+          ["#FFFFFF", "#F9A8D4", "#EF4444", "#F9A8D4", "#FFFFFF"],
+          ["#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+        ],
+      },
+    ],
+  },
   halloween: {
     id: "halloween",
     labelTh: "ฮาโลวีน",
     labelEn: "Halloween",
     badgeEmoji: "🎃",
-    gradientClass: "from-orange-100/75 via-purple-100/65 to-amber-100/70",
+    gradientClass: "from-white via-[#F4F6FF] to-[#EEEAFF]",
     accentHexes: ["#F97316", "#C084FC", "#0F172A", "#FDE047"],
     motifs: [
       {
@@ -430,6 +457,20 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
     ],
   },
 };
+
+/**
+ * Automatically selects the seasonal theme based on current calendar month.
+ */
+export function getSeasonalThemeByMonth(date = new Date()): FestiveThemeId {
+  const month = date.getMonth(); // 0 = Jan ... 11 = Dec
+  const day = date.getDate();
+  if (month === 11 || month === 0) return "newyear";
+  if (month === 1) return day >= 13 && day <= 18 ? "valentine" : "cny";
+  if (month === 3) return "songkran";
+  if (month === 9) return "halloween";
+  if (month === 10) return "loykrathong";
+  return "songkran";
+}
 
 export function createRainbowHeartPattern15(): BeadPattern {
   const rows = [

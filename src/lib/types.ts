@@ -1,4 +1,12 @@
-export type FestiveThemeId = "newyear" | "valentine" | "cny" | "songkran" | "halloween";
+export type FestiveThemeId =
+  | "newyear"
+  | "cny"
+  | "songkran"
+  | "loykrathong"
+  | "valentine"
+  | "halloween";
+
+export type SeasonalThemeSelection = "auto" | FestiveThemeId;
 
 export type StepVisualType = "prep" | "place" | "paper" | "iron" | "flip" | "finish";
 

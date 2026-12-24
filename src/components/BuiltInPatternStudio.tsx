@@ -164,7 +164,7 @@ export default function BuiltInPatternStudio({
       className="relative z-10 mx-auto max-w-6xl px-4 py-8 sm:px-6"
       aria-label="สตูดิโอออกแบบลายเม็ดบีดในตัว"
     >
-      <div className="candy-shadow overflow-hidden rounded-3xl border border-white bg-white/95 p-6 backdrop-blur-sm sm:p-8">
+      <div className="glass-card overflow-hidden rounded-3xl p-6 sm:p-8">
         {/* Studio Header & Mode Tabs */}
         <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-center">
           <div>
