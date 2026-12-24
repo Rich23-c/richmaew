@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>6-Step Process — 3D Carousel</title>
+  <style>
+    :root {
+      --bg: #070a13;
+      --text: #e8ebf4;
+      --muted: #9aa3b8;
+      --glass: rgba(255, 255, 255, 0.06);
+      --glass-strong: rgba(255, 255, 255, 0.1);
+      --stroke: rgba(255, 255, 255, 0.12);
+      --card-w: clamp(190px, 52vw, 270px);
+      --card-h: calc(var(--card-w) * 1.32);
+      --radius-lg: 22px;
+      --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(60vw 60vw at 12% 8%, rgba(99, 102, 241, 0.22), transparent 60%),
+        radial-gradient(55vw 55vw at 92% 18%, rgba(236, 72, 153, 0.16), transparent 60%),
+        radial-gradient(70vw 50vw at 50% 110%, rgba(34, 211, 238, 0.16), transparent 60%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.no-scroll {
+      overflow: hidden;
+    }
+
+    /* Subtle grid texture */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+      z-index: 0;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: clamp(28px, 6vh, 64px) 16px 32px;
+    }
+
+    /* ---------- Header ---------- */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke);
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .eyebrow .pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.7);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      70% { box-shadow: 0 0 0 8px rgba(34, 211, 238, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+    }
+
+    h1 {
+      margin: 16px 0 8px;
+      font-size: clamp(28px, 5vw, 46px);
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-align: center;
+      background: linear-gradient(180deg, #ffffff 30%, #a5b4fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lede {
+      margin: 0;
+      max-width: 520px;
+      text-align: center;
+      color: var(--muted);
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.6;
+    }
+
+    /* ---------- 3D Stage ---------- */
+    .stage {
+      position: relative;
+      width: 100%;
+      max-width: 1100px;
+      height: calc(var(--card-h) + clamp(110px, 18vh, 170px));
+      perspective: 1100px;
+      perspective-origin: 50% 42%;
+      touch-action: pan-y;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: clip;
+      margin-top: clamp(8px, 3vh, 28px);
+    }
+
+    .stage.dragging {
+      cursor: grabbing;
+    }
+
+    .ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: var(--card-w);
+      height: var(--card-h);
+      margin-left: calc(var(--card-w) / -2);
+      margin-top: calc(var(--card-h) / -2);
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .floor {
+      position: absolute;
+      left: 50%;
+      bottom: 4%;
+      width: min(760px, 92%);
+      height: 70px;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at center, rgba(129, 140, 248, 0.28), transparent 70%);
+      filter: blur(8px);
+      pointer-events: none;
+    }
+
+    /* ---------- Cards ---------- */
+    .card {
+      --accent: #818cf8;
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(16px, 3.4vw, 22px);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--stroke);
+      background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.025) 55%),
+        rgba(15, 20, 36, 0.78);
+      box-shadow:
+        0 24px 60px -24px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.35s, box-shadow 0.35s;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 62%);
+      pointer-events: none;
+    }
+
+    .card > * {
+      position: relative;
+    }
+
+    .card.is-front {
+      border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+      box-shadow:
+        0 30px 80px -30px color-mix(in srgb, var(--accent) 70%, transparent),
+        0 24px 60px -24px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .icon {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      color: var(--accent);
+    }
+
+    .icon svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .step-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .num {
+      font-size: clamp(50px, 11vw, 72px);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      background: linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--accent) 70%, #ffffff 0%));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .title {
+      font-size: clamp(17px, 3.6vw, 20px);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .short {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .cta svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ---------- Controls ---------- */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .glass-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--stroke);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    }
+
+    .glass-btn:hover {
+      background: var(--glass-strong);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .glass-btn:active {
+      transform: scale(0.94);
+    }
+
+    .glass-btn:focus-visible,
+    .dot:focus-visible,
+    .text-btn:focus-visible {
+      outline: 2px solid #a5b4fc;
+      outline-offset: 3px;
+    }
+
+    .glass-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: width 0.35s var(--ease-out), background 0.35s;
+    }
+
+    .dot[aria-current="true"] {
+      width: 26px;
+      background: var(--dot-accent, #a5b4fc);
+    }
+
+    .hint {
+      margin: 14px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .hint kbd {
+      padding: 1px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--stroke);
+      background: var(--glass);
+      font-family: inherit;
+      font-size: 11px;
+    }
+
+    /* ---------- Modal ---------- */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 6, 14, 0.62);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .overlay.open {
+      opacity: 1;
+    }
+
+    .panel {
+      --accent: #818cf8;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      margin: auto;
+      width: min(660px, calc(100vw - 28px));
+      height: fit-content;
+      max-height: min(88svh, 780px);
+      display: flex;
+      flex-direction: column;
+      border-radius: 26px;
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, rgba(255, 255, 255, 0.14));
+      background:
+        radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
+        linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+        rgba(12, 16, 30, 0.82);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      box-shadow:
+        0 40px 120px -40px color-mix(in srgb, var(--accent) 60%, transparent),
+        0 30px 80px -30px rgba(0, 0, 0, 0.9),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transform-origin: 0 0;
+      overflow: hidden;
+    }
+
+    .panel[hidden],
+    .overlay[hidden] {
+      display: none;
+    }
+
+    .panel-content {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .panel.ready .panel-content {
+      opacity: 1;
+      transform: none;
+    }
+
+    .panel-content.swap {
+      opacity: 0 !important;
+      transform: translateX(calc(var(--swap-dir, 1) * 14px)) !important;
+      transition-duration: 0.16s;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: clamp(20px, 4vw, 28px) clamp(20px, 4vw, 28px) 16px;
+      padding-right: 72px;
+    }
+
+    .panel-header .icon {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+      border-radius: 16px;
+    }
+
+    .panel-header .icon svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .panel-kicker {
+      margin: 2px 0 4px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: clamp(22px, 4.6vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 2;
+    }
+
+    .panel-body {
+      padding: 0 clamp(20px, 4vw, 28px) 8px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .panel-body p {
+      margin: 0 0 18px;
+      color: #c9cfdd;
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke);
+      background: var(--glass);
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .chip b {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .section-label {
+      margin: 0 0 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .checklist {
+      list-style: none;
+      margin: 0 0 18px;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .checklist li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.035);
+      font-size: 14px;
+      line-height: 1.55;
+      color: #d6dbe7;
+    }
+
+    .checklist li::before {
+      content: "";
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      border-radius: 6px;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E") center / 12px no-repeat,
+        var(--accent);
+    }
+
+    .tip {
+      display: flex;
+      gap: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      border-radius: 16px;
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      font-size: 14px;
+      line-height: 1.6;
+      color: #e6e9f3;
+    }
+
+    .tip strong {
+      color: var(--accent);
+    }
+
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px clamp(16px, 4vw, 24px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .text-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke);
+      background: var(--glass);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .text-btn:hover {
+      background: var(--glass-strong);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .text-btn.primary {
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      background: color-mix(in srgb, var(--accent) 24%, transparent);
+    }
+
+    .text-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .counter {
+      font-size: 13px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 480px) {
+      .text-btn .label {
+        display: none;
+      }
+      .text-btn {
+        padding: 10px 12px;
+      }
+      .hint .desktop-only {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="main">
+    <span class="eyebrow"><span class="pulse" aria-hidden="true"></span>How it works</span>
+    <h1>Our 6-Step Process</h1>
+    <p class="lede">From the first idea to a successful launch. Drag to explore, or tap any step to see the details.</p>
+
+    <section
+      class="stage"
+      id="stage"
+      aria-roledescription="carousel"
+      aria-label="6-step process carousel"
+    >
+      <div class="floor" aria-hidden="true"></div>
+      <div class="ring" id="ring"></div>
+    </section>
+
+    <div class="controls">
+      <button class="glass-btn" id="prevBtn" type="button" aria-label="Rotate to previous step">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+      </button>
+      <div class="dots" id="dots" role="group" aria-label="Choose a step"></div>
+      <button class="glass-btn" id="nextBtn" type="button" aria-label="Rotate to next step">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+      </button>
+      <button class="glass-btn" id="playBtn" type="button" aria-pressed="true" aria-label="Pause auto-rotation">
+        <svg viewBox="0 0 24 24" aria-hidden="true" id="playIcon"><path d="M9 6v12M15 6v12" /></svg>
+      </button>
+    </div>
+
+    <p class="hint">
+      Drag or swipe to rotate • Click a card for details
+      <span class="desktop-only">• <kbd>←</kbd> <kbd>→</kbd> to navigate • <kbd>Esc</kbd> to close</span>
+    </p>
+    <p class="sr-only" id="liveRegion" aria-live="polite"></p>
+  </main>
+
+  <!-- Detail view / modal -->
+  <div class="overlay" id="overlay" hidden></div>
+  <div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <button class="glass-btn close-btn" id="closeBtn" type="button" aria-label="Close details">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+    <div class="panel-content" id="panelContent">
+      <div class="panel-header">
+        <span class="icon" id="modalIcon" aria-hidden="true"></span>
+        <div>
+          <p class="panel-kicker" id="modalKicker">Step 01</p>
+          <h2 class="panel-title" id="modalTitle">Title</h2>
+        </div>
+      </div>
+      <div class="panel-body">
+        <p id="modalDesc"></p>
+        <div class="meta">
+          <span class="chip"><b>Duration</b> <span id="modalDuration"></span></span>
+          <span class="chip"><b>Owner</b> <span id="modalOwner"></span></span>
+        </div>
+        <p class="section-label">Key activities</p>
+        <ul class="checklist" id="modalList"></ul>
+        <div class="tip"><span><strong>Pro tip:</strong> <span id="modalTip"></span></span></div>
+      </div>
+      <div class="panel-footer">
+        <button class="text-btn" id="modalPrev" type="button" aria-label="Previous step">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          <span class="label">Previous</span>
+        </button>
+        <span class="counter" id="modalCounter">1 / 6</span>
+        <button class="text-btn primary" id="modalNext" type="button" aria-label="Next step">
+          <span class="label">Next</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ---------------- Data (placeholder content) ---------------- */
+      var STEPS = [
+        {
+          title: "Discover",
+          short: "Research the problem and understand your goals.",
+          color: "#818cf8",
+          icon: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+          desc: "We start by listening. Through interviews, research and data review we build a clear picture of your audience, your market and what success looks like for you.",
+          duration: "1–2 weeks",
+          owner: "Strategy team",
+          items: [
+            "Stakeholder interviews and goal alignment",
+            "Audience and competitor research",
+            "Audit of existing assets and data"
+          ],
+          tip: "Bring any past reports or analytics — even rough ones speed this phase up a lot."
+        },
+        {
+          title: "Define",
+          short: "Turn insights into a focused, measurable scope.",
+          color: "#22d3ee",
+          icon: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+          desc: "Insights become direction. We prioritise opportunities, agree on the scope and set measurable success metrics so everyone knows exactly what we are building and why.",
+          duration: "1 week",
+          owner: "Product lead",
+          items: [
+            "Problem statement and success metrics",
+            "Feature prioritisation and scope",
+            "Timeline, milestones and budget"
+          ],
+          tip: "Agree on what is out of scope now — it prevents surprises later."
+        },
+        {
+          title: "Design",
+          short: "Sketch, prototype and shape the experience.",
+          color: "#f472b6",
+          icon: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/>',
+          desc: "We explore ideas quickly with sketches and wireframes, then refine the strongest direction into a polished, interactive prototype you can click through.",
+          duration: "2–3 weeks",
+          owner: "Design team",
+          items: [
+            "User flows and wireframes",
+            "Visual design system and UI",
+            "Clickable prototype for feedback"
+          ],
+          tip: "Test the prototype with 3–5 real users; it uncovers most usability issues."
+        },
+        {
+          title: "Build",
+          short: "Develop the solution with clean, solid code.",
+          color: "#fb923c",
+          icon: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
+          desc: "Engineering brings the design to life in short, iterative sprints. You see working progress regularly and can steer priorities as we go.",
+          duration: "4–8 weeks",
+          owner: "Engineering team",
+          items: [
+            "Sprint planning and development",
+            "Integrations, APIs and content",
+            "Regular demos of working software"
+          ],
+          tip: "Join the sprint demos — early feedback is far cheaper than late changes."
+        },
+        {
+          title: "Test",
+          short: "Validate quality, performance and usability.",
+          color: "#34d399",
+          icon: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+          desc: "Before anything ships we test it thoroughly — across devices, browsers and real-world scenarios — fixing issues and tuning performance and accessibility.",
+          duration: "1–2 weeks",
+          owner: "QA team",
+          items: [
+            "Functional and regression testing",
+            "Performance and accessibility checks",
+            "User acceptance testing (UAT)"
+          ],
+          tip: "Write down the critical user journeys; they become your acceptance checklist."
+        },
+        {
+          title: "Launch",
+          short: "Ship it, measure results and keep improving.",
+          color: "#facc15",
+          icon: '<path d="M12 3c3.5 2 5 5.5 5 9l-2.5 3h-5L7 12c0-3.5 1.5-7 5-9z"/><circle cx="12" cy="10" r="1.6"/><path d="M9.5 15L8 20l4-2 4 2-1.5-5"/>',
+          desc: "We go live with a carefully planned release, monitor everything closely and review the results against the goals we set at the start — then plan the next improvements.",
+          duration: "Ongoing",
+          owner: "Whole team",
+          items: [
+            "Release plan and go-live support",
+            "Analytics and monitoring setup",
+            "Post-launch review and roadmap"
+          ],
+          tip: "Schedule a 30-day review on launch day so learning turns into action."
+        }
+      ];
+
+      var COUNT = STEPS.length;
+      var STEP_ANGLE = 360 / COUNT;
+      var AUTO_SPEED = 0.012; // degrees per ms (~30s per revolution)
+      var DRAG_FACTOR = 0.32; // degrees per px dragged
+
+      /* ---------------- Elements ---------------- */
+      var main = document.getElementById("main");
+      var stage = document.getElementById("stage");
+      var ring = document.getElementById("ring");
+      var dotsWrap = document.getElementById("dots");
+      var prevBtn = document.getElementById("prevBtn");
+      var nextBtn = document.getElementById("nextBtn");
+      var playBtn = document.getElementById("playBtn");
+      var playIcon = document.getElementById("playIcon");
+      var liveRegion = document.getElementById("liveRegion");
+
+      var overlay = document.getElementById("overlay");
+      var panel = document.getElementById("panel");
+      var panelContent = document.getElementById("panelContent");
+      var closeBtn = document.getElementById("closeBtn");
+      var modalPrev = document.getElementById("modalPrev");
+      var modalNext = document.getElementById("modalNext");
+
+      var reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+      /* ---------------- State ---------------- */
+      var rotation = 0;
+      var velocity = 0;
+      var radius = 300;
+      var snapTarget = null;
+      var frontIndex = 0;
+
+      var hovering = false;
+      var focusInside = false;
+      var playing = !reducedMotionQuery.matches;
+      var idleUntil = 0;
+
+      var dragging = false;
+      var pointerId = null;
+      var lastX = 0;
+      var lastT = 0;
+      var moved = 0;
+      var downCard = null;
+
+      var modalOpen = false;
+      var animating = false;
+      var current = 0;
+
+      /* ---------------- Build cards & dots ---------------- */
+      var cards = [];
+      var dots = [];
+      var ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+      STEPS.forEach(function (step, i) {
+        var card = document.createElement("button");
+        card.type = "button";
+        card.className = "card";
+        card.dataset.index = String(i);
+        card.style.setProperty("--accent", step.color);
+        card.setAttribute("aria-label", "Step " + (i + 1) + ": " + step.title + ". Open details");
+        // Static, developer-defined markup only (no user input) — safe to inject.
+        card.innerHTML =
+          '<span class="card-top">' +
+            '<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + step.icon + "</svg></span>" +
+            '<span class="step-label">Step</span>' +
+          "</span>" +
+          '<span class="num" aria-hidden="true">0' + (i + 1) + "</span>" +
+          '<span class="card-body">' +
+            '<span class="title">' + step.title + "</span>" +
+            '<span class="short">' + step.short + "</span>" +
+          "</span>" +
+          '<span class="cta" aria-hidden="true">View details ' + ARROW + "</span>";
+
+        // Keyboard activation (Enter/Space produce click with detail === 0).
+        card.addEventListener("click", function (e) {
+          if (e.detail === 0) openModal(i, card);
+        });
+
+        ring.appendChild(card);
+        cards.push(card);
+
+        var dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "dot";
+        dot.setAttribute("aria-label", "Go to step " + (i + 1) + ": " + step.title);
+        dot.addEventListener("click", function () {
+          rotateToIndex(i);
+        });
+        dotsWrap.appendChild(dot);
+        dots.push(dot);
+      });
+
+      /* ---------------- Helpers ---------------- */
+      function normalizeAngle(deg) {
+        return ((((deg % 360) + 540) % 360) - 180);
+      }
+
+      function nearestRotationFor(index) {
+        var base = -index * STEP_ANGLE;
+        var k = Math.round((rotation - base) / 360);
+        return base + 360 * k;
+      }
+
+      function rotateToIndex(index) {
+        snapTarget = nearestRotationFor(index);
+        velocity = 0;
+        idleUntil = performance.now() + 2500;
+      }
+
+      function rotateBy(dir) {
+        rotateToIndex((frontIndex + dir + COUNT) % COUNT);
+      }
+
+      function layout() {
+        var w = cards[0].offsetWidth || 260;
+        var gap = w * 0.14;
+        radius = Math.round(w / 2 / Math.tan(Math.PI / COUNT) + gap);
+        cards.forEach(function (card, i) {
+          card.style.transform = "rotateY(" + i * STEP_ANGLE + "deg) translateZ(" + radius + "px)";
+        });
+        render();
+      }
+
+      function render() {
+        ring.style.transform = "translateZ(" + -radius + "px) rotateY(" + rotation + "deg)";
+
+        var newFront = ((Math.round(-rotation / STEP_ANGLE) % COUNT) + COUNT) % COUNT;
+
+        for (var i = 0; i < COUNT; i++) {
+          var a = normalizeAngle(i * STEP_ANGLE + rotation);
+          var facing = Math.cos((a * Math.PI) / 180);
+          var visible = Math.max(0, (facing + 0.35) / 1.35);
+          cards[i].style.opacity = (0.22 + 0.78 * visible).toFixed(3);
+          cards[i].style.pointerEvents = facing < -0.1 ? "none" : "auto";
+          cards[i].tabIndex = facing > 0.9 ? 0 : -1;
+        }
+
+        if (newFront !== frontIndex || !cards[newFront].classList.contains("is-front")) {
+          cards[frontIndex].classList.remove("is-front");
+          frontIndex = newFront;
+          cards[frontIndex].classList.add("is-front");
+          dots.forEach(function (d, i) {
+            d.setAttribute("aria-current", i === frontIndex ? "true" : "false");
+          });
+          dotsWrap.style.setProperty("--dot-accent", STEPS[frontIndex].color);
+          liveRegion.textContent = "Step " + (frontIndex + 1) + " of " + COUNT + ": " + STEPS[frontIndex].title;
+        }
+      }
+
+      /* ---------------- Animation loop ---------------- */
+      var lastFrame = performance.now();
+
+      function tick(now) {
+        var dt = Math.min(50, now - lastFrame);
+        lastFrame = now;
+
+        if (!dragging) {
+          if (snapTarget !== null) {
+            var diff = snapTarget - rotation;
+            rotation += diff * Math.min(1, dt * 0.011);
+            if (Math.abs(diff) < 0.05) {
+              rotation = snapTarget;
+              if (!modalOpen) snapTarget = null;
+            }
+            velocity = 0;
+          } else if (Math.abs(velocity) > 0.0008) {
+            rotation += velocity * dt;
+            velocity *= Math.pow(0.95, dt / 16.67); // momentum friction
+          } else {
+            velocity = 0;
+            var canAutoRotate =
+              playing && !hovering && !focusInside && !modalOpen &&
+              !reducedMotionQuery.matches && now > idleUntil;
+            if (canAutoRotate) rotation -= AUTO_SPEED * dt;
+          }
+        }
+
+        render();
+        requestAnimationFrame(tick);
+      }
+
+      /* ---------------- Drag / swipe ---------------- */
+      stage.addEventListener("pointerdown", function (e) {
+        if (modalOpen) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        dragging = true;
+        pointerId = e.pointerId;
+        lastX = e.clientX;
+        lastT = performance.now();
+        moved = 0;
+        velocity = 0;
+        snapTarget = null;
+        downCard = e.target.closest ? e.target.closest(".card") : null;
+        stage.setPointerCapture(e.pointerId);
+        stage.classList.add("dragging");
+      });
+
+      stage.addEventListener("pointermove", function (e) {
+        if (!dragging || e.pointerId !== pointerId) return;
+        var now = performance.now();
+        var dx = e.clientX - lastX;
+        var dtMs = Math.max(1, now - lastT);
+        var delta = dx * DRAG_FACTOR;
+        rotation += delta;
+        velocity = velocity * 0.5 + (delta / dtMs) * 0.5;
+        moved += Math.abs(dx);
+        lastX = e.clientX;
+        lastT = now;
+      });
+
+      function endDrag(e, cancelled) {
+        if (!dragging || (e && e.pointerId !== pointerId)) return;
+        dragging = false;
+        stage.classList.remove("dragging");
+        if (stage.hasPointerCapture && pointerId !== null && stage.hasPointerCapture(pointerId)) {
+          stage.releasePointerCapture(pointerId);
+        }
+        pointerId = null;
+
+        if (cancelled) {
+          velocity = 0;
+          return;
+        }
+
+        if (moved < 6 && downCard) {
+          velocity = 0;
+          openModal(Number(downCard.dataset.index), downCard);
+        } else {
+          if (performance.now() - lastT > 90) velocity = 0; // finger held still before release
+          velocity = Math.max(-1.6, Math.min(1.6, velocity));
+          idleUntil = performance.now() + 1800;
+        }
+        downCard = null;
+      }
+
+      stage.addEventListener("pointerup", function (e) { endDrag(e, false); });
+      stage.addEventListener("pointercancel", function (e) { endDrag(e, true); });
+
+      /* ---------------- Pause on hover / focus ---------------- */
+      stage.addEventListener("pointerenter", function (e) {
+        if (e.pointerType === "mouse") hovering = true;
+      });
+      stage.addEventListener("pointerleave", function (e) {
+        if (e.pointerType === "mouse") hovering = false;
+      });
+      stage.addEventListener("focusin", function () { focusInside = true; });
+      stage.addEventListener("focusout", function () { focusInside = false; });
+
+      /* ---------------- Controls ---------------- */
+      prevBtn.addEventListener("click", function () { rotateBy(-1); });
+      nextBtn.addEventListener("click", function () { rotateBy(1); });
+
+      function updatePlayButton() {
+        playBtn.setAttribute("aria-pressed", playing ? "true" : "false");
+        playBtn.setAttribute("aria-label", playing ? "Pause auto-rotation" : "Play auto-rotation");
+        playIcon.innerHTML = playing
+          ? '<path d="M9 6v12M15 6v12"/>'
+          : '<path d="M8 5.5v13l11-6.5z"/>';
+      }
+
+      playBtn.addEventListener("click", function () {
+        playing = !playing;
+        updatePlayButton();
+      });
+
+      /* ---------------- Modal (detail view) ---------------- */
+      function fillModal(index) {
+        var step = STEPS[index];
+        panel.style.setProperty("--accent", step.color);
+        document.getElementById("modalIcon").innerHTML = '<svg viewBox="0 0 24 24">' + step.icon + "</svg>";
+        document.getElementById("modalKicker").textContent = "Step 0" + (index + 1) + " of 0" + COUNT;
+        document.getElementById("modalTitle").textContent = step.title;
+        document.getElementById("modalDesc").textContent = step.desc;
+        document.getElementById("modalDuration").textContent = step.duration;
+        document.getElementById("modalOwner").textContent = step.owner;
+        document.getElementById("modalTip").textContent = step.tip;
+        document.getElementById("modalCounter").textContent = index + 1 + " / " + COUNT;
+
+        var list = document.getElementById("modalList");
+        list.replaceChildren();
+        step.items.forEach(function (text) {
+          var li = document.createElement("li");
+          li.textContent = text;
+          list.appendChild(li);
+        });
+      }
+
+      function flipTransform(from, to) {
+        var dx = from.left - to.left;
+        var dy = from.top - to.top;
+        var sx = from.width / to.width;
+        var sy = from.height / to.height;
+        return "translate(" + dx + "px, " + dy + "px) scale(" + sx + ", " + sy + ")";
+      }
+
+      function openModal(index, sourceEl) {
+        if (modalOpen || animating) return;
+        modalOpen = true;
+        current = index;
+        snapTarget = nearestRotationFor(index);
+        velocity = 0;
+
+        fillModal(index);
+        document.body.classList.add("no-scroll");
+        main.inert = true;
+        overlay.hidden = false;
+        panel.hidden = false;
+        panel.classList.remove("ready");
+
+        if (reducedMotionQuery.matches || !sourceEl) {
+          overlay.classList.add("open");
+          panel.style.transform = "none";
+          panel.classList.add("ready");
+          closeBtn.focus({ preventScroll: true });
+          return;
+        }
+
+        animating = true;
+        var src = sourceEl.getBoundingClientRect();
+        panel.style.transition = "none";
+        panel.style.transform = "none";
+        var dest = panel.getBoundingClientRect();
+        panel.style.transform = flipTransform(src, dest);
+        panel.getBoundingClientRect(); // force reflow
+
+        requestAnimationFrame(function () {
+          overlay.classList.add("open");
+          panel.style.transition = "transform 560ms var(--ease-out)";
+          panel.style.transform = "none";
+        });
+
+        setTimeout(function () {
+          panel.classList.add("ready");
+        }, 300);
+
+        setTimeout(function () {
+          animating = false;
+          closeBtn.focus({ preventScroll: true });
+        }, 580);
+      }
+
+      function closeModal() {
+        if (!modalOpen || animating) return;
+        var targetCard = cards[current];
+        panel.classList.remove("ready");
+
+        function finish() {
+          overlay.hidden = true;
+          panel.hidden = true;
+          overlay.classList.remove("open");
+          panel.style.transition = "";
+          panel.style.transform = "";
+          panel.style.opacity = "";
+          modalOpen = false;
+          animating = false;
+          snapTarget = null;
+          idleUntil = performance.now() + 1500;
+          document.body.classList.remove("no-scroll");
+          main.inert = false;
+          targetCard.focus({ preventScroll: true });
+        }
+
+        if (reducedMotionQuery.matches) {
+          finish();
+          return;
+        }
+
+        animating = true;
+        setTimeout(function () {
+          panel.style.transition = "none";
+          panel.style.transform = "none";
+          var from = panel.getBoundingClientRect();
+          var to = targetCard.getBoundingClientRect();
+          panel.getBoundingClientRect();
+          panel.style.transition = "transform 460ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms ease 260ms";
+          panel.style.transform = flipTransform(to, from);
+          panel.style.opacity = "0";
+          overlay.classList.remove("open");
+          setTimeout(finish, 480);
+        }, 140);
+      }
+
+      function navigateModal(dir) {
+        if (!modalOpen || animating) return;
+        current = (current + dir + COUNT) % COUNT;
+        snapTarget = nearestRotationFor(current);
+
+        if (reducedMotionQuery.matches) {
+          fillModal(current);
+          return;
+        }
+
+        panelContent.style.setProperty("--swap-dir", String(-dir));
+        panelContent.classList.add("swap");
+        setTimeout(function () {
+          fillModal(current);
+          panelContent.style.setProperty("--swap-dir", String(dir));
+          requestAnimationFrame(function () {
+            panelContent.classList.remove("swap");
+          });
+        }, 160);
+      }
+
+      closeBtn.addEventListener("click", closeModal);
+      overlay.addEventListener("click", closeModal);
+      modalPrev.addEventListener("click", function () { navigateModal(-1); });
+      modalNext.addEventListener("click", function () { navigateModal(1); });
+
+      /* ---------------- Keyboard ---------------- */
+      document.addEventListener("keydown", function (e) {
+        if (modalOpen) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            closeModal();
+          } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            navigateModal(-1);
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            navigateModal(1);
+          } else if (e.key === "Tab") {
+            // Simple focus trap inside the dialog
+            var focusables = panel.querySelectorAll("button:not([disabled])");
+            var first = focusables[0];
+            var last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+          return;
+        }
+
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          rotateBy(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          rotateBy(1);
+        }
+      });
+
+      /* ---------------- Resize & motion preference ---------------- */
+      var resizeTimer = 0;
+      window.addEventListener("resize", function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(layout, 120);
+      });
+
+      function onMotionPreferenceChange() {
+        playing = !reducedMotionQuery.matches;
+        updatePlayButton();
+      }
+      if (reducedMotionQuery.addEventListener) {
+        reducedMotionQuery.addEventListener("change", onMotionPreferenceChange);
+      }
+
+      /* ---------------- Init ---------------- */
+      updatePlayButton();
+      layout();
+      requestAnimationFrame(function (t) {
+        lastFrame = t;
+        tick(t);
+      });
+    })();
+  </script>
+</body>
+</html>
