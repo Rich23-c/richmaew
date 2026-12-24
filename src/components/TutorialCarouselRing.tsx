@@ -19,7 +19,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { TUTORIAL_STEPS } from "@/lib/perlerData";
 import type { StepVisualType } from "@/lib/types";
-import ThreeStepPreview from "./ThreeStepPreview";
+import ThreeStepPreview, { renderAllStepSnapshots } from "./ThreeStepPreview";
 
 function normalizeRelativeAngle(deg: number): number {
   return ((((deg % 360) + 540) % 360) - 180);
@@ -214,9 +214,24 @@ export default function TutorialCarouselRing() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalZoom, setModalZoom] = useState(1);
   const [mounted, setMounted] = useState(false);
+  const [stepSnapshots, setStepSnapshots] = useState<Partial<Record<StepVisualType, string>>>({});
 
   useEffect(() => {
     setMounted(true);
+    const id = window.requestAnimationFrame(() => {
+      const snaps = renderAllStepSnapshots(
+        TUTORIAL_STEPS.map((s) => ({
+          visualType: s.visualType,
+          accentHex: s.accentHex,
+        })),
+        580,
+        350
+      );
+      if (Object.keys(snaps).length > 0) {
+        setStepSnapshots(snaps);
+      }
+    });
+    return () => window.cancelAnimationFrame(id);
   }, []);
 
   const angleRef = useRef(0);
@@ -485,9 +500,18 @@ export default function TutorialCarouselRing() {
                   )}
                 </div>
 
-                {/* Step-Specific Isometric 3D Artwork */}
-                <div className="my-1 rounded-2xl border border-slate-100 bg-gradient-to-br from-slate-50 via-white to-amber-50/50 p-2">
-                  <StepCard3DIllustration visualType={item.visualType} />
+                {/* Real 3D Studio Render Snapshot (with instant vector fallback before WebGL paint) */}
+                <div className="my-1 flex h-36 items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#F8FAFC] via-white to-[#FFF7ED] p-1 sm:h-40">
+                  {stepSnapshots[item.visualType] ? (
+                    <img
+                      src={stepSnapshots[item.visualType]}
+                      alt={`ภาพจำลอง 3 มิติ ขั้นตอนที่ ${item.step}: ${item.title}`}
+                      draggable={false}
+                      className="h-full w-full scale-[1.06] object-contain drop-shadow-sm select-none"
+                    />
+                  ) : (
+                    <StepCard3DIllustration visualType={item.visualType} />
+                  )}
                 </div>
 
                 {/* Step Title & Body */}
