@@ -1,35 +1,12 @@
 "use client";
 
-import { CalendarHeart } from "lucide-react";
-import { useEffect, useState } from "react";
 import FestiveParallaxBg from "@/components/FestiveParallaxBg";
 import TutorialCarouselRing from "@/components/TutorialCarouselRing";
-import { FESTIVE_THEMES, getSeasonalThemeByMonth } from "@/lib/perlerData";
-import type { FestiveThemeId, SeasonalThemeSelection } from "@/lib/types";
-
-const THEME_STORAGE_KEY = "perler3d_theme_v2";
+import { getSeasonalThemeByMonth } from "@/lib/perlerData";
+import type { FestiveThemeId } from "@/lib/types";
 
 export default function HomePage() {
-  const autoThemeId = getSeasonalThemeByMonth();
-  const [themeSelection, setThemeSelection] = useState<SeasonalThemeSelection>("auto");
-  const themeId: FestiveThemeId = themeSelection === "auto" ? autoThemeId : themeSelection;
-
-  // Client-side persistence via localStorage
-  useEffect(() => {
-    try {
-      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) as SeasonalThemeSelection | null;
-      if (savedTheme === "auto" || (savedTheme && FESTIVE_THEMES[savedTheme])) {
-        setThemeSelection(savedTheme);
-      }
-    } catch {}
-  }, []);
-
-  const updateTheme = (nextTheme: SeasonalThemeSelection) => {
-    setThemeSelection(nextTheme);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    } catch {}
-  };
+  const themeId: FestiveThemeId = getSeasonalThemeByMonth();
 
   return (
     <div className="relative min-h-screen text-slate-900">
@@ -54,37 +31,6 @@ export default function HomePage() {
               </span>
             </div>
           </a>
-
-          <nav aria-label="เมนูหลัก" className="hidden items-center gap-5 text-xs font-bold text-slate-800 md:flex">
-            <a href="#tutorial" className="transition hover:text-pink-600">
-              ขั้นตอน 3D 6 สเต็ป
-            </a>
-          </nav>
-
-          {/* Festive Theme Dropdown */}
-          <div className="flex items-center gap-2">
-            <label htmlFor="festive-theme-select" className="sr-only">
-              เลือกธีมเม็ดบีดตามเทศกาล
-            </label>
-            <div className="flex items-center gap-1.5 rounded-2xl border border-sky-200/80 bg-white/80 px-3 py-1.5 shadow-2xs backdrop-blur-md">
-              <CalendarHeart className="h-4 w-4 text-sky-600" />
-              <select
-                id="festive-theme-select"
-                value={themeSelection}
-                onChange={(e) => updateTheme(e.target.value as SeasonalThemeSelection)}
-                className="cursor-pointer bg-transparent text-xs font-bold text-slate-900 focus:outline-none"
-              >
-                <option value="auto">
-                  ✨ อัตโนมัติ ({FESTIVE_THEMES[autoThemeId].labelTh})
-                </option>
-                {Object.values(FESTIVE_THEMES).map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.badgeEmoji} ธีม: {t.labelTh}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
         </div>
       </header>
 
