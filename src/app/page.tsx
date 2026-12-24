@@ -15,7 +15,7 @@ export default function HomePage() {
 
       {/* Sticky Glass Navbar */}
       <header className="sticky top-0 z-40 border-b border-white/70 bg-white/75 backdrop-blur-lg">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-3 px-4 py-3 sm:px-6">
           <a href="#tutorial" className="flex items-center gap-2.5">
             <img
               src="/rich-shop-mango.png"
