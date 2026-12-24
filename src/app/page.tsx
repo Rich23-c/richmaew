@@ -67,12 +67,6 @@ export default function HomePage() {
       {/* Parallax Pixel-Art Festive Bead Background */}
       <FestiveParallaxBg themeId={themeId} />
 
-      {/* Top Rainbow Accent Strip */}
-      <div
-        aria-hidden="true"
-        className="relative z-40 h-1.5 w-full bg-gradient-to-r from-yellow-400 via-pink-500 via-50% to-cyan-400"
-      />
-
       {/* Sticky Glass Navbar */}
       <header className="sticky top-0 z-40 border-b border-white/70 bg-white/75 backdrop-blur-lg">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
