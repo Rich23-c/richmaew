@@ -17,19 +17,16 @@ export default function HomePage() {
       <header className="sticky top-0 z-40 border-b border-white/70 bg-white/75 backdrop-blur-lg">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <a href="#tutorial" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 via-amber-400 to-cyan-400 p-0.5 shadow-sm">
-              <span className="flex h-full w-full items-center justify-center rounded-[14px] bg-white">
-                <span className="h-3 w-3 rounded-full bg-pink-600" />
-              </span>
+            <img
+              src="/rich-shop-mango.png"
+              alt="RICH SHOP Logo"
+              width={44}
+              height={44}
+              className="h-10 w-10 object-contain drop-shadow-2xs sm:h-11 sm:w-11"
+            />
+            <span className="font-heading text-lg font-bold tracking-wider text-slate-950 sm:text-xl">
+              RICH SHOP
             </span>
-            <div>
-              <span className="block font-heading text-base font-extrabold tracking-tight text-slate-950 sm:text-lg">
-                PERLER 3D STUDIO
-              </span>
-              <span className="block text-[10px] font-semibold text-slate-600">
-                Candy Craft • Three.js • 100% Offline-Ready
-              </span>
-            </div>
           </a>
         </div>
       </header>

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PERLER 3D STUDIO — สตูดิโอเม็ดบีดรีดร้อน 3 มิติ (Offline Pattern Studio)",
+  title: "RICH SHOP — ขั้นตอนการทำเม็ดบีดรีดร้อน 6 ขั้นตอน",
   description:
-    "เว็บแอปพลิเคชัน 3D สำหรับงานเม็ดบีดรีดร้อน Iron-on Perler / Hama Beads ทำงานในเบราว์เซอร์ 100% พร้อม Carousel 6 ขั้นตอน, Image-to-Bead Converter, Pixel Editor และ Local Command Assistant",
+    "คู่มือสอนทำเม็ดบีดรีดร้อน (Iron-on Perler / Hama Beads) ทั้ง 6 ขั้นตอนแบบการ์ดโค้ง 3 มิติ พร้อมโมเดล 3D โดย RICH SHOP",
 };
 
 export default function RootLayout({
