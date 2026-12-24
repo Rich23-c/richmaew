@@ -136,15 +136,29 @@ function StepCard3DIllustration({ visualType }: { visualType: StepVisualType }) 
     case "iron":
       return (
         <svg viewBox="0 0 260 148" className="h-32 w-full" aria-hidden="true">
-          <ellipse cx="130" cy="94" rx="68" ry="26" fill="#FDBA74" fillOpacity="0.48" />
-          <polygon points="44,86 130,44 216,86 130,128" fill="#FFFFFF" fillOpacity="0.82" stroke="#F97316" strokeWidth="1.8" />
-          {/* Sculpted Modern Iron */}
-          <path d="M88 78 Q130 92 174 78 L160 64 H102 Z" fill="#CBD5E1" stroke="#334155" strokeWidth="1.6" />
-          <path d="M94 64 H166 L154 44 H106 Z" fill="#F97316" stroke="#9A3412" strokeWidth="1.6" />
-          <path d="M108 44 C108 22 152 22 152 44" fill="none" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
-          <path d="M108 44 C108 22 152 22 152 44" fill="none" stroke="#334155" strokeWidth="2" strokeLinecap="round" />
-          <circle cx="130" cy="54" r="4" fill="#0F172A" />
-          <path d="M62 52 Q68 42 62 32 M198 52 Q204 42 198 32" fill="none" stroke="#EA580C" strokeWidth="2.4" strokeLinecap="round" />
+          <defs>
+            <radialGradient id="ironGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FB923C" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#FB923C" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <polygon points="40,94 130,52 220,94 130,136" fill="#FFFFFF" fillOpacity="0.86" stroke="#F97316" strokeWidth="1.8" />
+          <ellipse cx="132" cy="94" rx="56" ry="22" fill="url(#ironGlow)" />
+          {/* Rear Power Cord */}
+          <path d="M88 68 C70 64 58 76 48 86" fill="none" stroke="#1E293B" strokeWidth="3.5" strokeLinecap="round" />
+          <rect x="82" y="63" width="11" height="7" rx="3" fill="#0F172A" transform="rotate(-14 82 63)" />
+          {/* Sleek Sloped Dry Iron Profile (Facing Right-Front) */}
+          <path d="M88 84 Q138 90 184 84 L177 77 H91 Z" fill="#E2E8F0" stroke="#334155" strokeWidth="1.5" />
+          <path d="M90 77 L95 56 Q135 58 176 77 Z" fill="#F97316" stroke="#9A3412" strokeWidth="1.4" />
+          <path d="M98 58 Q132 60 165 73 L156 54 Q124 48 100 52 Z" fill="#F8FAFC" stroke="#334155" strokeWidth="1.3" />
+          {/* Swept Ergonomic Handle + Slate Grip */}
+          <path d="M100 54 C96 28 142 26 154 56" fill="none" stroke="#F8FAFC" strokeWidth="8" strokeLinecap="round" />
+          <path d="M100 54 C96 28 142 26 154 56" fill="none" stroke="#334155" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M106 37 C118 30 134 31 144 39" fill="none" stroke="#334155" strokeWidth="6" strokeLinecap="round" />
+          {/* Dial & Warm Heat Waves */}
+          <ellipse cx="126" cy="54" rx="8" ry="4" fill="#0F172A" stroke="#CBD5E1" strokeWidth="1.2" />
+          <circle cx="156" cy="69" r="2.2" fill="#FDBA74" />
+          <path d="M196 58 Q202 48 196 38 M206 64 Q212 54 206 44" fill="none" stroke="#EA580C" strokeWidth="2.2" strokeLinecap="round" />
         </svg>
       );
 

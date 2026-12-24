@@ -302,77 +302,213 @@ function buildOrganizerBox(beadGeo: THREE.LatheGeometry): THREE.Group {
   return box;
 }
 
+function createHeatGlowTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d")!;
+  const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 126);
+  grad.addColorStop(0, "rgba(249, 115, 22, 0.45)");
+  grad.addColorStop(0.45, "rgba(251, 146, 60, 0.24)");
+  grad.addColorStop(0.78, "rgba(253, 186, 116, 0.08)");
+  grad.addColorStop(1, "rgba(253, 186, 116, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function buildCraftIron(): THREE.Group {
   const iron = new THREE.Group();
 
+  // 2D teardrop footprint: +Y is pointed nose, -Y is rounded rear heel.
+  // Rotating X(-90 deg) then Y(180 deg) maps +Y -> +Z (front nose), -Y -> -Z (rear heel), extrusion +Z -> +Y (up).
   const soleShape = new THREE.Shape();
-  soleShape.moveTo(0, 0.95);
-  soleShape.bezierCurveTo(0.52, 0.48, 0.62, -0.32, 0.48, -0.76);
-  soleShape.quadraticCurveTo(0, -0.88, -0.48, -0.76);
-  soleShape.bezierCurveTo(-0.62, -0.32, -0.52, 0.48, 0, 0.95);
+  soleShape.moveTo(0, 0.92);
+  soleShape.bezierCurveTo(0.46, 0.44, 0.56, -0.34, 0.42, -0.74);
+  soleShape.quadraticCurveTo(0, -0.84, -0.42, -0.74);
+  soleShape.bezierCurveTo(-0.56, -0.34, -0.46, 0.44, 0, 0.92);
 
+  // 1. Brushed stainless/ceramic soleplate (pointed nose at +Z)
   const soleGeo = new THREE.ExtrudeGeometry(soleShape, {
-    depth: 0.08,
+    depth: 0.055,
     bevelEnabled: true,
-    bevelSize: 0.02,
-    bevelThickness: 0.02,
+    bevelSize: 0.018,
+    bevelThickness: 0.014,
     bevelSegments: 2,
   });
   soleGeo.rotateX(-Math.PI / 2);
+  soleGeo.rotateY(Math.PI);
   const sole = new THREE.Mesh(
     soleGeo,
-    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.16 })
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.14 })
   );
+  sole.position.y = 0.014;
   sole.castShadow = true;
   iron.add(sole);
 
-  const bodyGeo = new THREE.ExtrudeGeometry(soleShape, {
-    depth: 0.22,
+  // 2. Dark thermal isolation gasket seam between soleplate & coral skirt
+  const gasketGeo = new THREE.ExtrudeGeometry(soleShape, {
+    depth: 0.032,
     bevelEnabled: true,
-    bevelSize: 0.03,
-    bevelThickness: 0.03,
+    bevelSize: 0.012,
+    bevelThickness: 0.01,
+    bevelSegments: 1,
+  });
+  gasketGeo.rotateX(-Math.PI / 2);
+  gasketGeo.rotateY(Math.PI);
+  const gasket = new THREE.Mesh(
+    gasketGeo,
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 })
+  );
+  gasket.scale.set(0.95, 1, 0.95);
+  gasket.position.y = 0.072;
+  iron.add(gasket);
+
+  // 3. Sculpted Coral-Orange sloped lower housing (tapers low at +Z nose, rises smoothly toward -Z heel)
+  const skirtGeo = new THREE.ExtrudeGeometry(soleShape, {
+    depth: 0.36,
+    steps: 6,
+    bevelEnabled: true,
+    bevelSize: 0.025,
+    bevelThickness: 0.025,
+    bevelSegments: 3,
+  });
+  skirtGeo.rotateX(-Math.PI / 2);
+  skirtGeo.rotateY(Math.PI);
+  const skirtPos = skirtGeo.attributes.position;
+  for (let i = 0; i < skirtPos.count; i++) {
+    const px = skirtPos.getX(i);
+    const py = skirtPos.getY(i);
+    const pz = skirtPos.getZ(i);
+    const tNose = Math.max(0, Math.min(1, (pz + 0.84) / 1.76)); // 0 = rear heel, 1 = front nose
+    if (py > 0.02) {
+      const slopeScale = 0.24 + 0.76 * Math.pow(1 - tNose, 0.85);
+      const ySculpt = py * slopeScale;
+      const topTaper = 1 - 0.28 * Math.min(1, py / 0.38);
+      skirtPos.setXYZ(i, px * topTaper, ySculpt, pz * (1 - 0.04 * Math.min(1, py / 0.38)));
+    }
+  }
+  skirtGeo.computeVertexNormals();
+  const skirt = new THREE.Mesh(
+    skirtGeo,
+    new THREE.MeshPhysicalMaterial({ color: 0xf97316, roughness: 0.22, clearcoat: 0.72 })
+  );
+  skirt.scale.set(0.93, 1, 0.93);
+  skirt.position.y = 0.1;
+  skirt.castShadow = true;
+  iron.add(skirt);
+
+  // 4. Pearl-white upper saddle cowl (two-tone crisp modern appliance finish)
+  const cowlGeo = new THREE.ExtrudeGeometry(soleShape, {
+    depth: 0.2,
+    steps: 4,
+    bevelEnabled: true,
+    bevelSize: 0.022,
+    bevelThickness: 0.022,
     bevelSegments: 2,
   });
-  bodyGeo.rotateX(-Math.PI / 2);
-  const body = new THREE.Mesh(
-    bodyGeo,
-    new THREE.MeshPhysicalMaterial({ color: 0xf97316, roughness: 0.24, clearcoat: 0.65 })
+  cowlGeo.rotateX(-Math.PI / 2);
+  cowlGeo.rotateY(Math.PI);
+  const cowlPos = cowlGeo.attributes.position;
+  for (let i = 0; i < cowlPos.count; i++) {
+    const px = cowlPos.getX(i);
+    const py = cowlPos.getY(i);
+    const pz = cowlPos.getZ(i);
+    const tNose = Math.max(0, Math.min(1, (pz + 0.84) / 1.76));
+    if (py > 0.01) {
+      const slopeScale = 0.25 + 0.75 * Math.pow(1 - tNose, 0.85);
+      cowlPos.setXYZ(i, px * (1 - 0.3 * (py / 0.22)), py * slopeScale, pz);
+    }
+  }
+  cowlGeo.computeVertexNormals();
+  const cowl = new THREE.Mesh(
+    cowlGeo,
+    new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.16, clearcoat: 0.78 })
   );
-  body.scale.set(0.92, 1, 0.92);
-  body.position.y = 0.09;
-  body.castShadow = true;
-  iron.add(body);
+  cowl.scale.set(0.76, 1, 0.76);
+  cowl.position.set(0, 0.21, -0.05);
+  cowl.castShadow = true;
+  iron.add(cowl);
 
+  // 5. Recessed Rotary Temperature Dial + glowing amber indicator LED under handle arch
+  const dialGroup = new THREE.Group();
+  const dialBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.115, 0.125, 0.055, 24),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.2 })
+  );
+  dialGroup.add(dialBody);
+  const dialRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.118, 0.012, 10, 24),
+    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.88, roughness: 0.2 })
+  );
+  dialRing.rotation.x = Math.PI / 2;
+  dialRing.position.y = 0.018;
+  dialGroup.add(dialRing);
+  dialGroup.position.set(0, 0.335, -0.14);
+  dialGroup.rotation.x = 0.2;
+  iron.add(dialGroup);
+
+  const ledPill = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.018, 0.055, 6, 10),
+    new THREE.MeshStandardMaterial({
+      color: 0xfb923c,
+      emissive: 0xf97316,
+      emissiveIntensity: 1.6,
+      roughness: 0.2,
+    })
+  );
+  ledPill.rotation.x = Math.PI / 2;
+  ledPill.position.set(0, 0.245, 0.28);
+  iron.add(ledPill);
+
+  // 6. Ergonomic Swept Handle (Pearl White frame + dark slate soft-touch grip inlay)
   const handleCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.31, 0.32),
-    new THREE.Vector3(0, 0.74, 0.14),
-    new THREE.Vector3(0, 0.78, -0.36),
-    new THREE.Vector3(0, 0.29, -0.56),
+    new THREE.Vector3(0, 0.27, 0.22),
+    new THREE.Vector3(0, 0.56, 0.06),
+    new THREE.Vector3(0, 0.64, -0.26),
+    new THREE.Vector3(0, 0.58, -0.58),
+    new THREE.Vector3(0, 0.36, -0.66),
   ]);
   const handle = new THREE.Mesh(
-    new THREE.TubeGeometry(handleCurve, 24, 0.095, 14, false),
-    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.18, clearcoat: 0.7 })
+    new THREE.TubeGeometry(handleCurve, 30, 0.072, 16, false),
+    new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.16, clearcoat: 0.8 })
   );
   handle.castShadow = true;
   iron.add(handle);
 
-  const dial = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.13, 0.13, 0.09, 18),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 })
+  const gripCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.56, 0.06),
+    new THREE.Vector3(0, 0.645, -0.24),
+    new THREE.Vector3(0, 0.59, -0.54),
+  ]);
+  const grip = new THREE.Mesh(
+    new THREE.TubeGeometry(gripCurve, 20, 0.078, 16, false),
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72 })
   );
-  dial.position.set(0, 0.36, -0.06);
-  iron.add(dial);
+  grip.castShadow = true;
+  iron.add(grip);
 
-  // Subtle power cord curving behind iron
+  // 7. Rear strain-relief flex boot + power cord strictly exiting the BACK heel (-Z)
+  const boot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.036, 0.052, 0.16, 14),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+  );
+  boot.rotation.x = Math.PI / 2 - 0.35;
+  boot.position.set(0, 0.28, -0.78);
+  iron.add(boot);
+
   const cordCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.28, -0.68),
-    new THREE.Vector3(0.25, 0.32, -1.05),
-    new THREE.Vector3(0.55, 0.16, -1.4),
+    new THREE.Vector3(0, 0.31, -0.84),
+    new THREE.Vector3(-0.18, 0.32, -1.16),
+    new THREE.Vector3(-0.48, 0.15, -1.48),
   ]);
   const cord = new THREE.Mesh(
-    new THREE.TubeGeometry(cordCurve, 16, 0.032, 8, false),
-    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+    new THREE.TubeGeometry(cordCurve, 20, 0.026, 10, false),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 })
   );
+  cord.castShadow = true;
   iron.add(cord);
 
   return iron;
@@ -554,6 +690,7 @@ export default function ThreeStepPreview({
     group.add(patternGroup);
 
     let parchmentTex: THREE.CanvasTexture | null = null;
+    let heatTex: THREE.CanvasTexture | null = null;
     let animatedTweezers: THREE.Group | null = null;
     let parchmentSheet: THREE.Mesh | null = null;
     let ironGroup: THREE.Group | null = null;
@@ -652,21 +789,23 @@ export default function ThreeStepPreview({
 
     if (visualType === "iron") {
       ironGroup = buildCraftIron();
-      ironGroup.position.set(0, 0.25, 0);
+      ironGroup.position.set(0, 0.23, 0);
+      ironGroup.rotation.y = 0.62;
       group.add(ironGroup);
 
-      const haloGeo = new THREE.RingGeometry(0.42, 1.15, 32);
+      heatTex = createHeatGlowTexture();
+      const haloGeo = new THREE.CircleGeometry(1.12, 32);
       haloGeo.rotateX(-Math.PI / 2);
       heatHalo = new THREE.Mesh(
         haloGeo,
         new THREE.MeshBasicMaterial({
-          color: 0xfb923c,
+          map: heatTex,
           transparent: true,
-          opacity: 0.3,
-          side: THREE.DoubleSide,
+          opacity: 0.85,
+          depthWrite: false,
         })
       );
-      heatHalo.position.y = 0.22;
+      heatHalo.position.y = 0.215;
       group.add(heatHalo);
     }
 
@@ -752,13 +891,13 @@ export default function ThreeStepPreview({
         parchmentSheet.position.y = 0.34 + Math.sin(t * 1.9) * 0.08;
       }
       if (ironGroup && heatHalo) {
-        const ix = Math.cos(t * 1.8) * 0.45;
-        const iz = Math.sin(t * 1.8) * 0.45;
-        ironGroup.position.set(ix, 0.25, iz);
-        ironGroup.rotation.y = Math.sin(t * 0.9) * 0.22;
-        heatHalo.position.set(ix, 0.22, iz);
-        const hs = 1 + Math.sin(t * 4.5) * 0.08;
-        heatHalo.scale.set(hs, hs, 1);
+        const ix = Math.cos(t * 1.65) * 0.32;
+        const iz = Math.sin(t * 1.65) * 0.32;
+        ironGroup.position.set(ix, 0.23, iz);
+        ironGroup.rotation.y = 0.62 + Math.sin(t * 0.9) * 0.16;
+        heatHalo.position.set(ix, 0.215, iz);
+        const hs = 1 + Math.sin(t * 4.2) * 0.06;
+        heatHalo.scale.set(hs, 1, hs);
       }
       if (booksGroup) {
         booksGroup.position.y = 0.2 + Math.abs(Math.sin(t * 1.35)) * 0.1;
@@ -785,6 +924,7 @@ export default function ThreeStepPreview({
       }
       matTex.dispose();
       parchmentTex?.dispose();
+      heatTex?.dispose();
       envRT.dispose();
       roomEnv.dispose();
       pmrem.dispose();
