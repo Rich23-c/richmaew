@@ -1,12 +1,22 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import FestiveParallaxBg from "@/components/FestiveParallaxBg";
 import TutorialCarouselRing from "@/components/TutorialCarouselRing";
-import { getSeasonalThemeByMonth } from "@/lib/perlerData";
+import { FESTIVE_THEMES, getSeasonalThemeByMonth } from "@/lib/perlerData";
 import type { FestiveThemeId } from "@/lib/types";
 
 export default function HomePage() {
-  const themeId: FestiveThemeId = getSeasonalThemeByMonth();
+  const [themeId, setThemeId] = useState<FestiveThemeId>(() => getSeasonalThemeByMonth());
+
+  useEffect(() => {
+    try {
+      const paramTheme = new URLSearchParams(window.location.search).get("theme") as FestiveThemeId | null;
+      if (paramTheme && FESTIVE_THEMES[paramTheme]) {
+        setThemeId(paramTheme);
+      }
+    } catch {}
+  }, []);
 
   return (
     <div className="relative min-h-screen text-slate-900">

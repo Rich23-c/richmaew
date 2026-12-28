@@ -296,8 +296,8 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
     labelTh: "คริสต์มาส / ปีใหม่",
     labelEn: "Christmas & New Year",
     badgeEmoji: "🎄",
-    gradientClass: "from-white via-[#F3F8FF] to-[#E3F0FF]",
-    accentHexes: ["#38BDF8", "#22C55E", "#EF4444", "#FDE047"],
+    gradientClass: "from-[#EAF0FF] via-[#DFE8FF] to-[#D3DFFE]",
+    accentHexes: ["#E11D48", "#F59E0B", "#0284C7", "#7C3AED"],
     motifs: [
       {
         title: "ต้นคริสต์มาส",
@@ -324,7 +324,7 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
     labelTh: "ตรุษจีน",
     labelEn: "Chinese New Year",
     badgeEmoji: "🏮",
-    gradientClass: "from-white via-[#FFF7F2] to-[#EAF3FF]",
+    gradientClass: "from-[#FFFDF8] via-[#FFF1E6] to-[#FFE4D6]",
     accentHexes: ["#EF4444", "#F59E0B", "#FDE047", "#FB7185"],
     motifs: [
       {
@@ -352,7 +352,7 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
     labelTh: "สงกรานต์",
     labelEn: "Songkran Splash",
     badgeEmoji: "💦",
-    gradientClass: "from-white via-[#EFF9FF] to-[#DFF3FF]",
+    gradientClass: "from-[#F5FCFF] via-[#E5F7FF] to-[#D4F0FF]",
     accentHexes: ["#06B6D4", "#38BDF8", "#60A5FA", "#34D399"],
     motifs: [
       {
@@ -379,7 +379,7 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
     labelTh: "ลอยกระทง",
     labelEn: "Loy Krathong",
     badgeEmoji: "🪷",
-    gradientClass: "from-[#F8FBFF] via-[#EEF5FF] to-[#E2EEFF]",
+    gradientClass: "from-[#F4F7FF] via-[#E6EDFF] to-[#DBE4FE]",
     accentHexes: ["#F59E0B", "#FDE047", "#38BDF8", "#F472B6"],
     motifs: [
       {
@@ -406,7 +406,7 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
     labelTh: "วาเลนไทน์",
     labelEn: "Valentine's",
     badgeEmoji: "💖",
-    gradientClass: "from-white via-[#F6F8FF] to-[#FCEEF6]",
+    gradientClass: "from-[#FFF9FB] via-[#FFECF3] to-[#FCE2EE]",
     accentHexes: ["#EC4899", "#F9A8D4", "#38BDF8", "#EF4444"],
     motifs: [
       {
@@ -433,7 +433,7 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
     labelTh: "ฮาโลวีน",
     labelEn: "Halloween",
     badgeEmoji: "🎃",
-    gradientClass: "from-white via-[#F4F6FF] to-[#EEEAFF]",
+    gradientClass: "from-[#F7F5FF] via-[#EDE9FE] to-[#E3DCFE]",
     accentHexes: ["#F97316", "#C084FC", "#0F172A", "#FDE047"],
     motifs: [
       {

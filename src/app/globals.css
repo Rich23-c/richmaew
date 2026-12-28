@@ -107,6 +107,38 @@ h4,
   }
 }
 
+@keyframes seasonal-twinkle {
+  0%,
+  100% {
+    transform: scale(0.82);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.9;
+  }
+}
+
+@keyframes seasonal-lantern-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes seasonal-wave-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(14px, -2px, 0);
+  }
+}
+
 .seasonal-particle-fall {
   will-change: transform, opacity;
   animation-name: seasonal-fall-down;
@@ -126,10 +158,29 @@ h4,
   animation: seasonal-gentle-bob 6s ease-in-out infinite;
 }
 
+.seasonal-twinkle {
+  will-change: transform, opacity;
+  animation: seasonal-twinkle 3.8s ease-in-out infinite;
+}
+
+.seasonal-lantern-sway {
+  transform-origin: top center;
+  will-change: transform;
+  animation: seasonal-lantern-sway 5.2s ease-in-out infinite;
+}
+
+.seasonal-wave-drift {
+  will-change: transform;
+  animation: seasonal-wave-drift 8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .seasonal-particle-fall,
   .seasonal-particle-rise,
-  .seasonal-bottom-bob {
+  .seasonal-bottom-bob,
+  .seasonal-twinkle,
+  .seasonal-lantern-sway,
+  .seasonal-wave-drift {
     animation: none !important;
     transform: none !important;
   }
