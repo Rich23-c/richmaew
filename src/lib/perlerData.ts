@@ -298,7 +298,7 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
     badgeEmoji: "🎆",
     dateRangeLabelTh: "26 ธ.ค. – 15 ม.ค.",
     isDarkSky: true,
-    gradientClass: "from-[#070B1E] via-[#101836] to-[#1D1B4B]",
+    gradientClass: "from-[#05081A] via-[#0D1333] to-[#1E1646]",
     accentHexes: ["#FBBF24", "#F43F5E", "#38BDF8", "#A855F7"],
     motifs: [
       {
