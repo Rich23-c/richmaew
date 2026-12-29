@@ -1,10 +1,12 @@
 export type FestiveThemeId =
   | "newyear"
+  | "christmas"
   | "cny"
-  | "songkran"
-  | "loykrathong"
   | "valentine"
-  | "halloween";
+  | "songkran"
+  | "halloween"
+  | "loykrathong"
+  | "default";
 
 export type SeasonalThemeSelection = "auto" | FestiveThemeId;
 
@@ -55,6 +57,8 @@ export interface FestiveThemeSpec {
   labelTh: string;
   labelEn: string;
   badgeEmoji: string;
+  dateRangeLabelTh: string;
+  isDarkSky: boolean;
   gradientClass: string;
   accentHexes: string[];
   motifs: Array<{

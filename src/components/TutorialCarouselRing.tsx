@@ -202,7 +202,11 @@ function StepCard3DIllustration({ visualType }: { visualType: StepVisualType }) 
   }
 }
 
-export default function TutorialCarouselRing() {
+export default function TutorialCarouselRing({
+  isDarkSky = false,
+}: {
+  isDarkSky?: boolean;
+}) {
   const total = TUTORIAL_STEPS.length;
   const stepAngle = 360 / total; // 60 deg per step
 
@@ -396,7 +400,13 @@ export default function TutorialCarouselRing() {
     >
       {/* Section Header */}
       <div className="mb-6 flex flex-col items-center text-center">
-        <h2 className="font-heading text-2xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+        <h2
+          className={`rounded-2xl px-4 py-1 font-heading text-2xl font-extrabold tracking-tight transition-colors duration-500 sm:text-4xl ${
+            isDarkSky
+              ? "bg-slate-950/35 text-white backdrop-blur-[3px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]"
+              : "text-slate-950"
+          }`}
+        >
           ขั้นตอนการทำเม็ดบีดรีดร้อนทั้ง 6 ขั้นตอน
         </h2>
       </div>
@@ -410,7 +420,9 @@ export default function TutorialCarouselRing() {
         onPointerCancel={handlePointerUp}
         data-carousel-step={current.step}
         style={{ perspective: "1350px" }}
-        className="glass-card relative mx-auto flex h-[430px] w-full select-none items-center justify-center overflow-hidden rounded-3xl px-2 cursor-grab active:cursor-grabbing sm:h-[465px]"
+        className={`${
+          isDarkSky ? "glass-card-dark-sky" : "glass-card"
+        } relative mx-auto flex h-[430px] w-full select-none items-center justify-center overflow-hidden rounded-3xl px-2 cursor-grab active:cursor-grabbing sm:h-[465px]`}
       >
         {/* Subtle Panoramic Horizon Track */}
         <div
@@ -542,7 +554,11 @@ export default function TutorialCarouselRing() {
       </div>
 
       {/* Bottom Step Indicator Bar & Expand CTA */}
-      <div className="glass-card mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+      <div
+        className={`${
+          isDarkSky ? "glass-card-dark-sky" : "glass-card"
+        } mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3`}
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           {TUTORIAL_STEPS.map((s, idx) => {
             const active = idx === activeIndex;

@@ -324,40 +324,104 @@ function buildPegboardAssembly(
   return { group: g, pins };
 }
 
-function buildPrecisionTweezers(): THREE.Group {
+function buildPrecisionTweezers(pinchingBead = false): THREE.Group {
   const g = new THREE.Group();
+
   const steelMat = new THREE.MeshStandardMaterial({
-    color: 0xcbd5e1,
-    metalness: 0.94,
-    roughness: 0.16,
+    color: 0xdbe4ee,
+    metalness: 0.92,
+    roughness: 0.2,
+  });
+  const grooveMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    metalness: 0.82,
+    roughness: 0.34,
   });
 
-  const makeArm = (sign: number) => {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 1.42, 0),
-      new THREE.Vector3(sign * 0.098, 0.96, 0),
-      new THREE.Vector3(sign * 0.082, 0.44, 0),
-      new THREE.Vector3(sign * 0.036, 0.14, 0.045),
-      new THREE.Vector3(sign * 0.018, 0.0, 0.085),
-    ]);
-    const geo = new THREE.TubeGeometry(curve, 24, 0.026, 10, false);
-    const mesh = new THREE.Mesh(geo, steelMat);
+  // Build one precision-stamped flat stainless steel blade (tapered in Z width & X thickness)
+  const makeBlade = (sign: number) => {
+    const bladeGeo = new THREE.BoxGeometry(1, 1, 1, 1, 28, 1);
+    const pos = bladeGeo.attributes.position;
+    const length = 1.66;
+
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i); // -0.5 .. +0.5 (blade thickness)
+      const ly = pos.getY(i); // -0.5 .. +0.5 (normalized along length: -0.5 = tip, +0.5 = welded tail)
+      const lz = pos.getZ(i); // -0.5 .. +0.5 (blade width)
+
+      const t = ly + 0.5; // 0 = fine needle tip (y=0), 1 = welded flat tail (y=1.66)
+      const y = t * length;
+
+      // Blade width along Z: needle-sharp at tip (0.015), widest across grip (0.135), sleek rounded heel (0.095)
+      let widthZ: number;
+      if (t < 0.36) {
+        const u = t / 0.36;
+        widthZ = 0.014 + Math.pow(u, 0.82) * 0.12;
+      } else if (t < 0.84) {
+        const u = (t - 0.36) / 0.48;
+        widthZ = 0.134 - u * 0.022;
+      } else {
+        const u = (t - 0.84) / 0.16;
+        widthZ = 0.112 - Math.pow(u, 1.5) * 0.032;
+      }
+
+      // Blade thickness along X: razor-thin at tip (0.008), sturdy flat spring steel along shank (0.018)
+      const thickX = 0.008 + Math.min(1, t / 0.3) * 0.011;
+
+      // Centerline offset along X: spot-welded flush at tail (t >= 0.80), sleek narrow V separation toward tips
+      let centerX: number;
+      if (t >= 0.82) {
+        centerX = sign * (thickX * 0.5);
+      } else {
+        const u = (0.82 - t) / 0.82; // 0 at weld seam -> 1 at needle tip
+        if (pinchingBead) {
+          // Slight ergonomic bow then clamping cleanly onto bead outer rim (±0.175)
+          centerX = sign * (0.01 + Math.pow(u, 0.9) * 0.165);
+        } else {
+          // Authentic resting narrow V-gap (sleek, never bulging like a wishbone)
+          centerX = sign * (0.01 + Math.pow(u, 1.05) * 0.068);
+        }
+      }
+
+      // Subtle craft bent-tip forward curve (ESD-15 precision craft angle near y=0)
+      const tipCurveZ = t < 0.18 ? Math.pow((0.18 - t) / 0.18, 1.7) * 0.065 : 0;
+
+      const x = centerX + lx * thickX;
+      const z = lz * widthZ + tipCurveZ;
+      pos.setXYZ(i, x, y, z);
+    }
+
+    bladeGeo.computeVertexNormals();
+    const mesh = new THREE.Mesh(bladeGeo, steelMat);
     mesh.castShadow = true;
+    mesh.receiveShadow = true;
     return mesh;
   };
 
-  // Top join cap + soft dark slate textured grip sleeve
-  const topJoin = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), steelMat);
-  topJoin.position.y = 1.42;
+  g.add(makeBlade(-1), makeBlade(1));
 
-  const grip = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.056, 0.054, 0.34, 16),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 })
-  );
-  grip.position.y = 1.18;
-  grip.castShadow = true;
+  // Subtle welded tail bridge cap (flush flat stainless heel — zero bulky sphere!)
+  const heelCap = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.04, 0.08), steelMat);
+  heelCap.position.set(0, 1.65, 0);
+  heelCap.castShadow = true;
+  g.add(heelCap);
 
-  g.add(makeArm(-1), makeArm(1), topJoin, grip);
+  // Precision machined anti-slip grip serrations on both outer flat flanks
+  for (let k = 0; k < 7; k++) {
+    const ry = 0.72 + k * 0.052;
+    const t = ry / 1.66;
+    const u = Math.max(0, (0.82 - t) / 0.82);
+    const offsetX = pinchingBead
+      ? 0.01 + Math.pow(u, 0.9) * 0.165 + 0.011
+      : 0.01 + Math.pow(u, 1.05) * 0.068 + 0.011;
+
+    [-1, 1].forEach((sign) => {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.014, 0.105), grooveMat);
+      rib.position.set(sign * offsetX, ry, 0);
+      g.add(rib);
+    });
+  }
+
   return g;
 }
 
@@ -832,9 +896,9 @@ function buildStepScene(
     guideCard.receiveShadow = true;
     group.add(guideCard);
 
-    const tweezers = buildPrecisionTweezers();
-    tweezers.position.set(2.22, -0.09, 1.52);
-    tweezers.rotation.set(Math.PI / 2, 0.04, 0.42);
+    const tweezers = buildPrecisionTweezers(false);
+    tweezers.position.set(2.48, -0.086, 0.42);
+    tweezers.rotation.set(Math.PI / 2, 0, 0.22);
     group.add(tweezers);
 
     const parchmentTex = createParchmentTexture();
@@ -881,12 +945,12 @@ function buildStepScene(
   }
 
   if (visualType === "place") {
-    animatedTweezers = buildPrecisionTweezers();
+    animatedTweezers = buildPrecisionTweezers(true);
     const heldBead = new THREE.Mesh(
       beadGeo,
       new THREE.MeshPhysicalMaterial({ color: 0xec4899, roughness: 0.26, clearcoat: 0.35 })
     );
-    heldBead.position.set(0, -0.09, 0.085);
+    heldBead.position.set(0, -0.07, 0.065);
     heldBead.castShadow = true;
     animatedTweezers.add(heldBead);
     animatedTweezers.position.set((5 - half) * spacing, 0.45, (1 - half) * spacing);

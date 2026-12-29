@@ -293,11 +293,34 @@ export const TUTORIAL_STEPS: TutorialStepDetail[] = [
 export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
   newyear: {
     id: "newyear",
-    labelTh: "คริสต์มาส / ปีใหม่",
-    labelEn: "Christmas & New Year",
+    labelTh: "ปีใหม่ / เคาท์ดาวน์",
+    labelEn: "New Year Countdown",
+    badgeEmoji: "🎆",
+    dateRangeLabelTh: "26 ธ.ค. – 15 ม.ค.",
+    isDarkSky: true,
+    gradientClass: "from-[#070B1E] via-[#101836] to-[#1D1B4B]",
+    accentHexes: ["#FBBF24", "#F43F5E", "#38BDF8", "#A855F7"],
+    motifs: [
+      {
+        title: "พลุเฉลิมฉลอง",
+        matrix: [
+          ["", "", "#FDE047", "", ""],
+          ["#F43F5E", "", "#FFFFFF", "", "#38BDF8"],
+          ["", "#FFFFFF", "#FBBF24", "#FFFFFF", ""],
+          ["#A855F7", "", "#FFFFFF", "", "#34D399"],
+        ],
+      },
+    ],
+  },
+  christmas: {
+    id: "christmas",
+    labelTh: "คริสต์มาส",
+    labelEn: "Christmas Winter",
     badgeEmoji: "🎄",
-    gradientClass: "from-[#EAF0FF] via-[#DFE8FF] to-[#D3DFFE]",
-    accentHexes: ["#E11D48", "#F59E0B", "#0284C7", "#7C3AED"],
+    dateRangeLabelTh: "1 ธ.ค. – 25 ธ.ค.",
+    isDarkSky: false,
+    gradientClass: "from-[#EDF5FF] via-[#DCEBFF] to-[#C8E0FE]",
+    accentHexes: ["#0284C7", "#10B981", "#E11D48", "#F59E0B"],
     motifs: [
       {
         title: "ต้นคริสต์มาส",
@@ -308,15 +331,6 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
           ["", "", "#92400E", "", ""],
         ],
       },
-      {
-        title: "กล่องของขวัญ",
-        matrix: [
-          ["", "#FDE047", "", "#FDE047", ""],
-          ["#EF4444", "#FDE047", "#EF4444", "#FDE047", "#EF4444"],
-          ["#EF4444", "#FDE047", "#EF4444", "#FDE047", "#EF4444"],
-          ["#EF4444", "#EF4444", "#EF4444", "#EF4444", "#EF4444"],
-        ],
-      },
     ],
   },
   cny: {
@@ -324,8 +338,10 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
     labelTh: "ตรุษจีน",
     labelEn: "Chinese New Year",
     badgeEmoji: "🏮",
-    gradientClass: "from-[#FFFDF8] via-[#FFF1E6] to-[#FFE4D6]",
-    accentHexes: ["#EF4444", "#F59E0B", "#FDE047", "#FB7185"],
+    dateRangeLabelTh: "16 ม.ค. – 10 ก.พ.",
+    isDarkSky: false,
+    gradientClass: "from-[#FFFBF4] via-[#FFEFE2] to-[#FFE1CC]",
+    accentHexes: ["#DC2626", "#F59E0B", "#FDE047", "#FB7185"],
     motifs: [
       {
         title: "โคมแดงมงคล",
@@ -337,77 +353,17 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
           ["", "", "#FDE047", "", ""],
         ],
       },
-      {
-        title: "ทองแท่ง",
-        matrix: [
-          ["", "#FDE047", "#FDE047", "#FDE047", ""],
-          ["#FB923C", "#FDE047", "#FEF3C7", "#FDE047", "#FB923C"],
-          ["", "#FB923C", "#FB923C", "#FB923C", ""],
-        ],
-      },
-    ],
-  },
-  songkran: {
-    id: "songkran",
-    labelTh: "สงกรานต์",
-    labelEn: "Songkran Splash",
-    badgeEmoji: "💦",
-    gradientClass: "from-[#F5FCFF] via-[#E5F7FF] to-[#D4F0FF]",
-    accentHexes: ["#06B6D4", "#38BDF8", "#60A5FA", "#34D399"],
-    motifs: [
-      {
-        title: "หยดน้ำสงกรานต์",
-        matrix: [
-          ["", "", "#38BDF8", "", ""],
-          ["", "#38BDF8", "#FFFFFF", "#06B6D4", ""],
-          ["#06B6D4", "#38BDF8", "#06B6D4", "#06B6D4", "#38BDF8"],
-          ["", "#06B6D4", "#06B6D4", "#06B6D4", ""],
-        ],
-      },
-      {
-        title: "ดอกมะลิ & พวงมาลัย",
-        matrix: [
-          ["", "#FDE047", "#FFFFFF", "#FDE047", ""],
-          ["#34D399", "#FFFFFF", "#FDE047", "#FFFFFF", "#34D399"],
-          ["", "#34D399", "#EC4899", "#34D399", ""],
-        ],
-      },
-    ],
-  },
-  loykrathong: {
-    id: "loykrathong",
-    labelTh: "ลอยกระทง",
-    labelEn: "Loy Krathong",
-    badgeEmoji: "🪷",
-    gradientClass: "from-[#F4F7FF] via-[#E6EDFF] to-[#DBE4FE]",
-    accentHexes: ["#F59E0B", "#FDE047", "#38BDF8", "#F472B6"],
-    motifs: [
-      {
-        title: "โคมลอยทอง",
-        matrix: [
-          ["", "#F59E0B", "#FDE047", "#F59E0B", ""],
-          ["#F59E0B", "#FDE047", "#FEF3C7", "#FDE047", "#F59E0B"],
-          ["", "#F59E0B", "#FDE047", "#F59E0B", ""],
-          ["", "", "#F97316", "", ""],
-        ],
-      },
-      {
-        title: "กระทงดอกบัว",
-        matrix: [
-          ["", "", "#FDE047", "", ""],
-          ["", "#F472B6", "#F9A8D4", "#F472B6", ""],
-          ["#34D399", "#22C55E", "#34D399", "#22C55E", "#34D399"],
-        ],
-      },
     ],
   },
   valentine: {
     id: "valentine",
     labelTh: "วาเลนไทน์",
-    labelEn: "Valentine's",
+    labelEn: "Valentine's Day",
     badgeEmoji: "💖",
-    gradientClass: "from-[#FFF9FB] via-[#FFECF3] to-[#FCE2EE]",
-    accentHexes: ["#EC4899", "#F9A8D4", "#38BDF8", "#EF4444"],
+    dateRangeLabelTh: "11 ก.พ. – 18 ก.พ.",
+    isDarkSky: false,
+    gradientClass: "from-[#FFF7FA] via-[#FFEBF2] to-[#FCDCEB]",
+    accentHexes: ["#EC4899", "#FB7185", "#F472B6", "#F59E0B"],
     motifs: [
       {
         title: "หัวใจพาสเทล",
@@ -418,12 +374,25 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
           ["", "", "#EC4899", "", ""],
         ],
       },
+    ],
+  },
+  songkran: {
+    id: "songkran",
+    labelTh: "สงกรานต์",
+    labelEn: "Songkran Water Festival",
+    badgeEmoji: "💦",
+    dateRangeLabelTh: "1 เม.ย. – 20 เม.ย.",
+    isDarkSky: false,
+    gradientClass: "from-[#F2FCFF] via-[#DFF6FF] to-[#C4ECFF]",
+    accentHexes: ["#0284C7", "#06B6D4", "#FACC15", "#10B981"],
+    motifs: [
       {
-        title: "จดหมายรัก",
+        title: "หยดน้ำสงกรานต์",
         matrix: [
-          ["#FFFFFF", "#FFFFFF", "#EC4899", "#FFFFFF", "#FFFFFF"],
-          ["#FFFFFF", "#F9A8D4", "#EF4444", "#F9A8D4", "#FFFFFF"],
-          ["#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+          ["", "", "#38BDF8", "", ""],
+          ["", "#38BDF8", "#FFFFFF", "#06B6D4", ""],
+          ["#06B6D4", "#38BDF8", "#06B6D4", "#06B6D4", "#38BDF8"],
+          ["", "#06B6D4", "#06B6D4", "#06B6D4", ""],
         ],
       },
     ],
@@ -431,10 +400,12 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
   halloween: {
     id: "halloween",
     labelTh: "ฮาโลวีน",
-    labelEn: "Halloween",
+    labelEn: "Halloween Twilight",
     badgeEmoji: "🎃",
-    gradientClass: "from-[#F7F5FF] via-[#EDE9FE] to-[#E3DCFE]",
-    accentHexes: ["#F97316", "#C084FC", "#0F172A", "#FDE047"],
+    dateRangeLabelTh: "20 ต.ค. – 31 ต.ค.",
+    isDarkSky: true,
+    gradientClass: "from-[#120A24] via-[#1F123A] to-[#2E1647]",
+    accentHexes: ["#F97316", "#FACC15", "#C084FC", "#FB923C"],
     motifs: [
       {
         title: "ฟักทองแจ็ก",
@@ -445,13 +416,45 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
           ["#F97316", "#0F172A", "#FDE047", "#0F172A", "#F97316"],
         ],
       },
+    ],
+  },
+  loykrathong: {
+    id: "loykrathong",
+    labelTh: "ลอยกระทง",
+    labelEn: "Loy Krathong Lights",
+    badgeEmoji: "🪷",
+    dateRangeLabelTh: "1 พ.ย. – 30 พ.ย.",
+    isDarkSky: true,
+    gradientClass: "from-[#060E24] via-[#0E1D3F] to-[#1A2F5C]",
+    accentHexes: ["#FBBF24", "#F59E0B", "#F472B6", "#38BDF8"],
+    motifs: [
       {
-        title: "ผีน้อยมินิมอล",
+        title: "โคมลอยทอง",
         matrix: [
-          ["", "#FFFFFF", "#FFFFFF", "#FFFFFF", ""],
-          ["#FFFFFF", "#0F172A", "#FFFFFF", "#0F172A", "#FFFFFF"],
-          ["#FFFFFF", "#FFFFFF", "#C084FC", "#FFFFFF", "#FFFFFF"],
-          ["#FFFFFF", "", "#FFFFFF", "", "#FFFFFF"],
+          ["", "#F59E0B", "#FDE047", "#F59E0B", ""],
+          ["#F59E0B", "#FDE047", "#FEF3C7", "#FDE047", "#F59E0B"],
+          ["", "#F59E0B", "#FDE047", "#F59E0B", ""],
+          ["", "", "#F97316", "", ""],
+        ],
+      },
+    ],
+  },
+  default: {
+    id: "default",
+    labelTh: "ธีมปกติ (ใบไม้ & แสงอุ่น)",
+    labelEn: "Everyday Sunlit Studio",
+    badgeEmoji: "🍃",
+    dateRangeLabelTh: "วันทั่วไปตลอดปี",
+    isDarkSky: false,
+    gradientClass: "from-[#F7FBFF] via-[#EDF5FD] to-[#E3EFFA]",
+    accentHexes: ["#0D9488", "#D97706", "#0284C7", "#65A30D"],
+    motifs: [
+      {
+        title: "ใบไม้แสงแดด",
+        matrix: [
+          ["", "", "#34D399", "#10B981", ""],
+          ["", "#34D399", "#FDE047", "#059669", ""],
+          ["#10B981", "#059669", "#047857", "", ""],
         ],
       },
     ],
@@ -459,18 +462,31 @@ export const FESTIVE_THEMES: Record<FestiveThemeId, FestiveThemeSpec> = {
 };
 
 /**
- * Automatically selects the seasonal theme based on current calendar month.
+ * Accurately maps all 365 calendar days to one of the 8 seasonal themes:
+ * - Dec 26 – Jan 15: newyear (Countdown / New Year Fireworks)
+ * - Jan 16 – Feb 10: cny (Chinese New Year)
+ * - Feb 11 – Feb 18: valentine (Valentine's Day)
+ * - Apr 1 – Apr 20: songkran (Songkran Water Festival)
+ * - Oct 20 – Oct 31: halloween (Halloween Twilight)
+ * - Nov 1 – Nov 30: loykrathong (Loy Krathong Moonlit River)
+ * - Dec 1 – Dec 25: christmas (Christmas Winter)
+ * - Remaining dates: default (Everyday Sunlit Botanical Studio)
  */
-export function getSeasonalThemeByMonth(date = new Date()): FestiveThemeId {
-  const month = date.getMonth(); // 0 = Jan ... 11 = Dec
+export function getSeasonalThemeByDate(date = new Date()): FestiveThemeId {
+  const month = date.getMonth() + 1; // 1 = Jan ... 12 = Dec
   const day = date.getDate();
-  if (month === 11 || month === 0) return "newyear";
-  if (month === 1) return day >= 13 && day <= 18 ? "valentine" : "cny";
-  if (month === 3) return "songkran";
-  if (month === 9) return "halloween";
-  if (month === 10) return "loykrathong";
-  return "songkran";
+
+  if ((month === 12 && day >= 26) || (month === 1 && day <= 15)) return "newyear";
+  if ((month === 1 && day >= 16) || (month === 2 && day <= 10)) return "cny";
+  if (month === 2 && day >= 11 && day <= 18) return "valentine";
+  if (month === 4 && day >= 1 && day <= 20) return "songkran";
+  if (month === 10 && day >= 20) return "halloween";
+  if (month === 11) return "loykrathong";
+  if (month === 12 && day <= 25) return "christmas";
+  return "default";
 }
+
+export const getSeasonalThemeByMonth = getSeasonalThemeByDate;
 
 export function createRainbowHeartPattern15(): BeadPattern {
   const rows = [

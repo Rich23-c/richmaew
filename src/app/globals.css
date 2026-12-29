@@ -37,15 +37,25 @@ h4,
   font-variant-numeric: tabular-nums;
 }
 
-/* Minimal Glassmorphism Surface */
+/* Minimal Glassmorphism Surface (adapts crisply over both light & dark nocturnal skies) */
 .glass-card {
-  background: rgba(255, 255, 255, 0.74);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow:
-    0 18px 40px -24px rgba(15, 23, 42, 0.16),
-    0 4px 14px -4px rgba(56, 189, 248, 0.14);
+    0 22px 48px -22px rgba(2, 6, 23, 0.28),
+    0 4px 16px -4px rgba(56, 189, 248, 0.14);
+}
+
+.glass-card-dark-sky {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 24px 60px -18px rgba(0, 0, 0, 0.55),
+    0 0 28px -8px rgba(251, 191, 36, 0.18);
 }
 
 .candy-shadow {
@@ -54,49 +64,7 @@ h4,
     0 6px 18px -8px rgba(56, 189, 248, 0.16);
 }
 
-/* GPU-Accelerated Seasonal Particle Animations (transform only) */
-@keyframes seasonal-fall-down {
-  0% {
-    transform: translate3d(0, -10vh, 0) rotate(0deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: var(--p-opacity, 0.72);
-  }
-  50% {
-    transform: translate3d(var(--sway-x, 28px), 48vh, 0) rotate(165deg);
-    opacity: var(--p-opacity, 0.72);
-  }
-  90% {
-    opacity: var(--p-opacity, 0.65);
-  }
-  100% {
-    transform: translate3d(calc(var(--sway-x, 28px) * -0.5), 108vh, 0) rotate(340deg);
-    opacity: 0;
-  }
-}
-
-@keyframes seasonal-float-up {
-  0% {
-    transform: translate3d(0, 108vh, 0) scale(0.88);
-    opacity: 0;
-  }
-  12% {
-    opacity: var(--p-opacity, 0.76);
-  }
-  55% {
-    transform: translate3d(var(--sway-x, 24px), 46vh, 0) scale(1);
-    opacity: var(--p-opacity, 0.76);
-  }
-  90% {
-    opacity: var(--p-opacity, 0.55);
-  }
-  100% {
-    transform: translate3d(calc(var(--sway-x, 24px) * -0.6), -12vh, 0) scale(0.92);
-    opacity: 0;
-  }
-}
-
+/* GPU-Accelerated Seasonal Accent Animations (transform only) */
 @keyframes seasonal-gentle-bob {
   0%,
   100% {
@@ -104,18 +72,6 @@ h4,
   }
   50% {
     transform: translate3d(0, -6px, 0);
-  }
-}
-
-@keyframes seasonal-twinkle {
-  0%,
-  100% {
-    transform: scale(0.82);
-    opacity: 0.3;
-  }
-  50% {
-    transform: scale(1.18);
-    opacity: 0.9;
   }
 }
 
@@ -139,28 +95,9 @@ h4,
   }
 }
 
-.seasonal-particle-fall {
-  will-change: transform, opacity;
-  animation-name: seasonal-fall-down;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-.seasonal-particle-rise {
-  will-change: transform, opacity;
-  animation-name: seasonal-float-up;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
 .seasonal-bottom-bob {
   will-change: transform;
-  animation: seasonal-gentle-bob 6s ease-in-out infinite;
-}
-
-.seasonal-twinkle {
-  will-change: transform, opacity;
-  animation: seasonal-twinkle 3.8s ease-in-out infinite;
+  animation: seasonal-gentle-bob 5.6s ease-in-out infinite;
 }
 
 .seasonal-lantern-sway {
@@ -175,10 +112,7 @@ h4,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .seasonal-particle-fall,
-  .seasonal-particle-rise,
   .seasonal-bottom-bob,
-  .seasonal-twinkle,
   .seasonal-lantern-sway,
   .seasonal-wave-drift {
     animation: none !important;
