@@ -832,7 +832,7 @@ function SeasonalCanvasEngine({ themeId }: { themeId: FestiveThemeId }) {
       if (themeId === "newyear") {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-        const riverH = width < 640 ? 32 : 50;
+        const riverH = width < 640 ? 38 : 55;
 
         // 1. Atmospheric sky flashes & matching live colored waterfront reflections
         for (let i = flashes.length - 1; i >= 0; i--) {
@@ -1417,136 +1417,522 @@ function BottomSeasonalHorizon({ themeId }: { themeId: FestiveThemeId }) {
     case "newyear":
       return (
         <div className="relative w-full">
-          {/* 3-Layer Metropolitan Riverside Skyline & Suspension Bridge */}
-          <svg viewBox="0 0 1440 190" preserveAspectRatio="none" className="block h-28 w-full sm:h-44" aria-hidden="true">
+          {/* 3-Plane Makoto Shinkai Anime 3D Metropolis, Backlit Horizon Clouds, Searchlights & Bridge */}
+          <svg viewBox="0 0 1440 220" preserveAspectRatio="none" className="block h-36 w-full sm:h-52" aria-hidden="true">
             <defs>
               <linearGradient id="nyCityHaze" x1="0" y1="1" x2="0" y2="0">
-                <stop offset="0%" stopColor="#6366F1" stopOpacity="0.52" />
-                <stop offset="48%" stopColor="#A855F7" stopOpacity="0.22" />
+                <stop offset="0%" stopColor="#818CF8" stopOpacity="0.56" />
+                <stop offset="35%" stopColor="#C084FC" stopOpacity="0.32" />
+                <stop offset="68%" stopColor="#F472B6" stopOpacity="0.14" />
                 <stop offset="100%" stopColor="#05081A" stopOpacity="0" />
               </linearGradient>
-              <linearGradient id="nySkyFar" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.78" />
+              <linearGradient id="nySearchBeam" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stopColor="#BAE6FD" stopOpacity="0.65" />
+                <stop offset="55%" stopColor="#A5B4FC" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#E0E7FF" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="nyCloudGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#A78BFA" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#1E1B4B" stopOpacity="0.06" />
+              </linearGradient>
+              <linearGradient id="nyFarFront" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.82" />
                 <stop offset="100%" stopColor="#1E1B4B" stopOpacity="0.96" />
               </linearGradient>
+              <linearGradient id="nyFarSide" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#2A2766" stopOpacity="0.88" />
+                <stop offset="100%" stopColor="#111333" stopOpacity="0.98" />
+              </linearGradient>
               <linearGradient id="nyRiverBg" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#262262" stopOpacity="0.94" />
-                <stop offset="100%" stopColor="#060B1E" stopOpacity="0.99" />
+                <stop offset="0%" stopColor="#2A2569" stopOpacity="0.96" />
+                <stop offset="48%" stopColor="#13163D" stopOpacity="0.98" />
+                <stop offset="100%" stopColor="#050818" stopOpacity="1" />
+              </linearGradient>
+              <linearGradient id="nyWaterBounceA" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.52" />
+                <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="nyWaterBounceB" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#7DD3FC" stopOpacity="0.46" />
+                <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="nyWaterBounceC" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#F472B6" stopOpacity="0.44" />
+                <stop offset="100%" stopColor="#EC4899" stopOpacity="0" />
               </linearGradient>
             </defs>
-            {/* Full-Width City Horizon Backlight Haze (separates skyline cleanly from night sky) */}
-            <rect x="0" y="34" width="1440" height="106" fill="url(#nyCityHaze)" />
-            {/* Far Hazy Skyline Spanning Full 100% Width with Luminous Edge Rim */}
+
+            {/* Full-Width Twilight Anime Horizon Glow */}
+            <rect x="0" y="28" width="1440" height="136" fill="url(#nyCityHaze)" />
+
+            {/* Sweeping New Year Celebration Searchlights (Exact symmetric emitter pivot) */}
+            <g className="anime-searchlight-a">
+              <polygon points="340,162 298,0 382,0" fill="url(#nySearchBeam)" />
+            </g>
+            <g className="anime-searchlight-b">
+              <polygon points="1090,162 1048,0 1132,0" fill="url(#nySearchBeam)" />
+            </g>
+            <g className="anime-searchlight-b" style={{ animationDelay: "-4.5s" }}>
+              <polygon points="620,162 588,0 652,0" fill="url(#nySearchBeam)" opacity="0.7" />
+            </g>
+
+            {/* Soft Backlit Anime Horizon Cloud Silhouettes */}
             <path
-              d="M0 140 V108 H64 V88 H118 V116 H184 V78 H236 V112 H316 V94 H384 V124 H462 V84 H518 V118 H604 V72 L620 44 L636 72 V116 H744 V92 H812 V122 H894 V82 H952 V114 H1038 V96 H1116 V76 H1176 V112 H1256 V88 H1338 V118 H1392 V94 H1440 V140 Z"
-              fill="url(#nySkyFar)"
-              stroke="#818CF8"
-              strokeOpacity="0.58"
-              strokeWidth="1.2"
+              d="M0 132 Q90 96 185 112 Q265 82 370 108 Q465 92 560 118 Q680 78 800 112 Q910 88 1030 110 Q1145 84 1265 112 Q1360 94 1440 120 V164 H0 Z"
+              fill="url(#nyCloudGrad)"
             />
+
+            {/* 3D Distant City Towers (Lit Front + Shaded 3D Perspective Side Faces across full 1440px) */}
+            {[
+              { x: 24, w: 46, sw: 14, y: 108 },
+              { x: 118, w: 54, sw: 16, y: 92 },
+              { x: 214, w: 44, sw: 14, y: 114 },
+              { x: 312, w: 58, sw: 16, y: 98 },
+              { x: 408, w: 46, sw: 14, y: 118 },
+              { x: 540, w: 52, sw: 16, y: 82 },
+              { x: 608, w: 44, sw: 14, y: 66 },
+              { x: 682, w: 56, sw: 16, y: 96 },
+              { x: 778, w: 48, sw: 14, y: 108 },
+              { x: 856, w: 54, sw: 16, y: 88 },
+              { x: 1018, w: 52, sw: 16, y: 96 },
+              { x: 1106, w: 58, sw: 16, y: 80 },
+              { x: 1208, w: 48, sw: 14, y: 102 },
+              { x: 1296, w: 54, sw: 16, y: 92 },
+              { x: 1384, w: 46, sw: 12, y: 112 },
+            ].map((t, idx) => {
+              const isRightHalf = t.x >= 720;
+              const sidePts = isRightHalf
+                ? `${t.x},162 ${t.x},${t.y} ${t.x - t.sw},${t.y + 6} ${t.x - t.sw},162`
+                : `${t.x + t.w},162 ${t.x + t.w},${t.y} ${t.x + t.w + t.sw},${t.y + 6} ${t.x + t.w + t.sw},162`;
+              const edgeX = isRightHalf ? t.x : t.x + t.w;
+              return (
+                <g key={idx}>
+                  <polygon
+                    points={`${t.x},162 ${t.x},${t.y} ${t.x + t.w},${t.y} ${t.x + t.w},162`}
+                    fill="url(#nyFarFront)"
+                  />
+                  <polygon points={sidePts} fill="url(#nyFarSide)" />
+                  <line x1={t.x} y1={t.y} x2={t.x + t.w} y2={t.y} stroke="#A5B4FC" strokeOpacity="0.58" strokeWidth="1.2" />
+                  <line x1={edgeX} y1={t.y} x2={edgeX} y2={162} stroke="#818CF8" strokeOpacity="0.34" strokeWidth="1" />
+                  <rect x={t.x + 8} y={t.y + 12} width={t.w - 16} height="2.4" fill="#FEF08A" opacity="0.48" />
+                  <rect x={t.x + 12} y={t.y + 22} width={t.w - 22} height="2.2" fill="#7DD3FC" opacity="0.42" />
+                  {t.y < 100 && <rect x={t.x + 6} y={t.y + 34} width={t.w - 14} height="2.2" fill="#FDE047" opacity="0.38" />}
+                </g>
+              );
+            })}
+
             {/* Illuminated Suspension Bridge: True Catenary Cables, Hangers, Towers & Deck */}
-            <line x1="240" y1="126" x2="1200" y2="126" stroke="#475569" strokeWidth="3.5" />
-            <line x1="240" y1="124" x2="1200" y2="124" stroke="#FDE047" strokeOpacity="0.65" strokeWidth="1.3" strokeDasharray="8 10" />
-            <line x1="480" y1="68" x2="480" y2="140" stroke="#475569" strokeWidth="6" />
-            <line x1="478" y1="68" x2="478" y2="140" stroke="#CBD5E1" strokeOpacity="0.45" strokeWidth="1.2" />
-            <line x1="960" y1="68" x2="960" y2="140" stroke="#475569" strokeWidth="6" />
-            <line x1="958" y1="68" x2="958" y2="140" stroke="#CBD5E1" strokeOpacity="0.45" strokeWidth="1.2" />
-            <line x1="560" y1="86" x2="560" y2="126" stroke="#FBBF24" strokeOpacity="0.36" strokeWidth="1" />
-            <line x1="640" y1="96" x2="640" y2="126" stroke="#FBBF24" strokeOpacity="0.36" strokeWidth="1" />
-            <line x1="720" y1="100" x2="720" y2="126" stroke="#FBBF24" strokeOpacity="0.36" strokeWidth="1" />
-            <line x1="800" y1="96" x2="800" y2="126" stroke="#FBBF24" strokeOpacity="0.36" strokeWidth="1" />
-            <line x1="880" y1="86" x2="880" y2="126" stroke="#FBBF24" strokeOpacity="0.36" strokeWidth="1" />
-            <path d="M240 126 Q380 116 480 68 Q720 132 960 68 Q1060 116 1200 126" fill="none" stroke="#FBBF24" strokeOpacity="0.68" strokeWidth="2.4" />
-            <circle cx="480" cy="68" r="3" fill="#FEF08A" opacity="0.95" />
-            <circle cx="960" cy="68" r="3" fill="#FEF08A" opacity="0.95" />
-            {/* Waterfront River Band & Shimmering Golden Reflections */}
-            <rect x="0" y="138" width="1440" height="52" fill="url(#nyRiverBg)" />
-            <line x1="0" y1="138.5" x2="1440" y2="138.5" stroke="#93C5FD" strokeOpacity="0.48" strokeWidth="1.4" />
-            <path
-              d="M80 156 H280 M390 166 H580 M640 154 H820 M890 168 H1080 M1140 158 H1360"
-              stroke="#FDE047"
-              strokeOpacity="0.44"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
+            <line x1="240" y1="146" x2="1200" y2="146" stroke="#475569" strokeWidth="3.8" />
+            <line x1="240" y1="144" x2="1200" y2="144" stroke="#FEF08A" strokeOpacity="0.72" strokeWidth="1.4" strokeDasharray="7 9" />
+            <line x1="480" y1="84" x2="480" y2="162" stroke="#475569" strokeWidth="6.5" />
+            <line x1="478" y1="84" x2="478" y2="162" stroke="#E2E8F0" strokeOpacity="0.52" strokeWidth="1.3" />
+            <line x1="960" y1="84" x2="960" y2="162" stroke="#475569" strokeWidth="6.5" />
+            <line x1="958" y1="84" x2="958" y2="162" stroke="#E2E8F0" strokeOpacity="0.52" strokeWidth="1.3" />
+            <line x1="560" y1="102" x2="560" y2="146" stroke="#FBBF24" strokeOpacity="0.42" strokeWidth="1" />
+            <line x1="640" y1="112" x2="640" y2="146" stroke="#FBBF24" strokeOpacity="0.42" strokeWidth="1" />
+            <line x1="720" y1="116" x2="720" y2="146" stroke="#FBBF24" strokeOpacity="0.42" strokeWidth="1" />
+            <line x1="800" y1="112" x2="800" y2="146" stroke="#FBBF24" strokeOpacity="0.42" strokeWidth="1" />
+            <line x1="880" y1="102" x2="880" y2="146" stroke="#FBBF24" strokeOpacity="0.42" strokeWidth="1" />
+            <path d="M240 146 Q380 136 480 84 Q720 148 960 84 Q1060 136 1200 146" fill="none" stroke="#FBBF24" strokeOpacity="0.74" strokeWidth="2.4" />
+            <circle cx="480" cy="84" r="3.2" fill="#FEF08A" className="anime-beacon-pulse" />
+            <circle cx="960" cy="84" r="3.2" fill="#FEF08A" className="anime-beacon-pulse" />
+
+            {/* Waterfront Anime River Surface & Vertical Neon Reflections */}
+            <rect x="0" y="162" width="1440" height="58" fill="url(#nyRiverBg)" />
+            <line x1="0" y1="162.5" x2="1440" y2="162.5" stroke="#BAE6FD" strokeOpacity="0.62" strokeWidth="1.5" />
+            {/* Vertical blurred neon light columns reflecting on water */}
+            <rect x="86" y="163" width="38" height="44" fill="url(#nyWaterBounceB)" />
+            <rect x="172" y="163" width="54" height="50" fill="url(#nyWaterBounceA)" />
+            <rect x="468" y="163" width="24" height="42" fill="url(#nyWaterBounceA)" />
+            <rect x="608" y="163" width="36" height="40" fill="url(#nyWaterBounceC)" />
+            <rect x="948" y="163" width="24" height="42" fill="url(#nyWaterBounceA)" />
+            <rect x="1210" y="163" width="46" height="48" fill="url(#nyWaterBounceC)" />
+            <rect x="1308" y="163" width="40" height="44" fill="url(#nyWaterBounceB)" />
+            {/* Animated shimmering horizontal river highlights */}
+            <g className="anime-water-shimmer">
+              <path
+                d="M64 174 H210 M98 186 H244 M134 198 H222 M390 180 H560 M635 172 H810 M890 188 H1080 M1155 176 H1345 M1205 190 H1380"
+                stroke="#FEF08A"
+                strokeOpacity="0.56"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M110 179 H188 M450 194 H540 M710 184 H790 M1180 182 H1270"
+                stroke="#7DD3FC"
+                strokeOpacity="0.48"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </g>
           </svg>
-          {/* Edge-Anchored Foreground Illuminated Skyscrapers seated flush on waterfront shoreline (y=138 => 27.37%) */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-[27%] flex items-end justify-between px-2 pr-44 sm:px-6 sm:pr-64">
-            <svg viewBox="0 0 260 130" className="h-22 w-40 shrink-0 md:h-28 md:w-52 lg:h-34 lg:w-64" aria-hidden="true">
+
+          {/* Foreground 3D Perspective Anime Skyscraper Clusters seated flush on shoreline (y=162 => 26.36%) */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-[26%] flex items-end justify-between px-2 pr-44 sm:px-6 sm:pr-64">
+            {/* LEFT 3D ANIME METROPOLIS CLUSTER (2-point perspective receding toward center-right) */}
+            <svg
+              viewBox="0 0 340 210"
+              preserveAspectRatio="xMinYMax meet"
+              className="h-28 w-42 shrink-0 md:h-36 md:w-56 lg:h-48 lg:w-76 xl:h-52 xl:w-84"
+              aria-hidden="true"
+            >
               <defs>
-                <radialGradient id="nyBldgLeftGlow" cx="52%" cy="68%" r="54%">
-                  <stop offset="0%" stopColor="#6366F1" stopOpacity="0.48" />
-                  <stop offset="55%" stopColor="#38BDF8" stopOpacity="0.18" />
+                <radialGradient id="nyLeftAnimeGlow" cx="50%" cy="74%" r="54%">
+                  <stop offset="0%" stopColor="#818CF8" stopOpacity="0.58" />
+                  <stop offset="48%" stopColor="#F472B6" stopOpacity="0.22" />
                   <stop offset="100%" stopColor="#05081A" stopOpacity="0" />
                 </radialGradient>
-                <linearGradient id="nyBldgLeftA" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#4A65A8" />
-                  <stop offset="100%" stopColor="#253766" />
+                <linearGradient id="nyLeftFrontBright" x1="0" y1="0" x2="0.2" y2="1">
+                  <stop offset="0%" stopColor="#5B78C7" />
+                  <stop offset="45%" stopColor="#354B8E" />
+                  <stop offset="100%" stopColor="#1B2752" />
                 </linearGradient>
-                <linearGradient id="nyBldgLeftB" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#364D87" />
-                  <stop offset="100%" stopColor="#1B2A52" />
+                <linearGradient id="nyLeftSideDark" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#263468" />
+                  <stop offset="100%" stopColor="#0E1533" />
                 </linearGradient>
+                <linearGradient id="nyLeftHeroFront" x1="0" y1="0" x2="0.15" y2="1">
+                  <stop offset="0%" stopColor="#6D8EE0" />
+                  <stop offset="42%" stopColor="#3E58A3" />
+                  <stop offset="100%" stopColor="#1C2957" />
+                </linearGradient>
+                <linearGradient id="nyLeftHeroSide" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#2C3E7A" />
+                  <stop offset="100%" stopColor="#101838" />
+                </linearGradient>
+                <linearGradient id="nyLeftGlassGlint" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.34" />
+                  <stop offset="50%" stopColor="#BAE6FD" stopOpacity="0.06" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                </linearGradient>
+                <radialGradient id="nyLeftBeaconGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#FB7185" stopOpacity="0.95" />
+                  <stop offset="55%" stopColor="#F43F5E" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#F43F5E" stopOpacity="0" />
+                </radialGradient>
               </defs>
-              {/* Subtle atmospheric city halo behind foreground towers */}
-              <ellipse cx="132" cy="88" rx="126" ry="52" fill="url(#nyBldgLeftGlow)" />
-              {/* Left wing low-rise */}
-              <rect x="2" y="74" width="44" height="56" fill="url(#nyBldgLeftB)" stroke="#60A5FA" strokeOpacity="0.45" strokeWidth="1.2" />
-              {/* Mid-left tower */}
-              <rect x="44" y="42" width="46" height="88" fill="url(#nyBldgLeftA)" stroke="#93C5FD" strokeOpacity="0.58" strokeWidth="1.3" />
-              <line x1="44" y1="43" x2="90" y2="43" stroke="#FEF08A" strokeOpacity="0.72" strokeWidth="1.6" />
-              {/* Mid connector block */}
-              <rect x="88" y="80" width="36" height="50" fill="url(#nyBldgLeftB)" stroke="#60A5FA" strokeOpacity="0.42" strokeWidth="1.1" />
-              {/* Hero crowned skyscraper with spire & glass curtain ribs */}
-              <line x1="149" y1="2" x2="149" y2="10" stroke="#93C5FD" strokeWidth="1.6" />
-              <circle cx="149" cy="2.5" r="2.2" fill="#F43F5E" />
-              <path d="M122 130 V24 L149 8 L176 24 V130 Z" fill="url(#nyBldgLeftA)" stroke="#93C5FD" strokeOpacity="0.72" strokeWidth="1.4" />
-              <path d="M122 24 L149 8 L176 24" fill="none" stroke="#FEF08A" strokeOpacity="0.82" strokeWidth="1.8" />
-              <line x1="149" y1="10" x2="149" y2="130" stroke="#7DD3FC" strokeOpacity="0.22" strokeWidth="1.1" />
-              {/* Right connector & mid-right tower */}
-              <rect x="176" y="74" width="38" height="56" fill="url(#nyBldgLeftB)" stroke="#60A5FA" strokeOpacity="0.42" strokeWidth="1.1" />
-              <rect x="212" y="50" width="46" height="80" fill="url(#nyBldgLeftA)" stroke="#93C5FD" strokeOpacity="0.55" strokeWidth="1.3" />
-              <line x1="212" y1="51" x2="258" y2="51" stroke="#38BDF8" strokeOpacity="0.75" strokeWidth="1.6" />
-              {[
-                [134, 34], [154, 34], [134, 50], [154, 50], [134, 66], [154, 66], [134, 82], [154, 82],
-                [54, 54], [70, 54], [54, 70], [70, 70], [54, 86], [70, 86],
-                [222, 62], [238, 62], [222, 78], [238, 78], [14, 86], [28, 86], [98, 92], [188, 88],
-              ].map(([wx, wy], i) => (
-                <rect key={i} x={wx} y={wy} width="8" height="10" rx="1.5" fill={i % 3 === 0 ? "#FEF08A" : i % 3 === 1 ? "#F59E0B" : "#7DD3FC"} opacity="0.92" />
+
+              {/* Soft anime backlit glow rising behind the 3D skyline */}
+              <ellipse cx="168" cy="146" rx="158" ry="68" fill="url(#nyLeftAnimeGlow)" />
+
+              {/* Building 1 (Far-Left 3D Office Block) */}
+              <polygon points="4,210 4,104 44,104 44,210" fill="url(#nyLeftFrontBright)" />
+              <polygon points="44,210 44,104 64,112 64,210" fill="url(#nyLeftSideDark)" />
+              <line x1="4" y1="104" x2="44" y2="104" stroke="#BAE6FD" strokeWidth="1.4" />
+              <line x1="44" y1="104" x2="64" y2="112" stroke="#93C5FD" strokeOpacity="0.62" strokeWidth="1.1" />
+              <line x1="44" y1="104" x2="44" y2="210" stroke="#93C5FD" strokeOpacity="0.55" strokeWidth="1.1" />
+              {[116, 128, 140, 154, 168, 182].map((wy, i) => (
+                <g key={wy}>
+                  <rect x="10" y={wy} width="12" height="3.2" rx="0.8" fill={i % 2 === 0 ? "#FEF08A" : "#BAE6FD"} opacity="0.88" />
+                  <rect x="26" y={wy} width="12" height="3.2" rx="0.8" fill={i % 3 === 0 ? "#F59E0B" : "#FEF9C3"} opacity="0.82" />
+                  <polygon
+                    points={`48,${wy + 2} 59,${wy + 6} 59,${wy + 9} 48,${wy + 5}`}
+                    fill={i % 2 === 0 ? "#7DD3FC" : "#FDE047"}
+                    opacity="0.46"
+                  />
+                </g>
+              ))}
+
+              {/* Building 2 (Mid-Left 3D Neon-Crowned Glass Tower) */}
+              {/* 3D Mechanical Penthouse */}
+              <polygon points="62,64 62,50 96,50 96,64" fill="#4C66B8" />
+              <polygon points="96,64 96,50 112,56 112,68" fill="#1E2B59" />
+              <line x1="62" y1="50" x2="96" y2="50" stroke="#F472B6" strokeWidth="1.8" />
+              {/* Main 3D Tower Shaft */}
+              <polygon points="50,210 50,64 102,64 102,210" fill="url(#nyLeftFrontBright)" />
+              <polygon points="102,210 102,64 128,74 128,210" fill="url(#nyLeftSideDark)" />
+              {/* Diagonal Makoto Shinkai glass reflection band */}
+              <polygon points="50,138 102,82 102,114 50,170" fill="url(#nyLeftGlassGlint)" />
+              {/* Crisp 3D corner highlight + glowing vertical cyan neon edge */}
+              <line x1="50" y1="64" x2="102" y2="64" stroke="#E0F2FE" strokeWidth="1.6" />
+              <line x1="102" y1="64" x2="128" y2="74" stroke="#93C5FD" strokeOpacity="0.6" strokeWidth="1.2" />
+              <line x1="102" y1="64" x2="102" y2="210" stroke="#7DD3FC" strokeOpacity="0.72" strokeWidth="1.4" />
+              {/* Glowing Magenta Anime Vertical Rooftop Sign */}
+              <rect x="55" y="70" width="4.5" height="28" rx="1.5" fill="#F472B6" />
+              <rect x="56" y="72" width="2.5" height="24" rx="1" fill="#FDF2F8" opacity="0.88" />
+              {/* Perspective micro-window grid (front + slanted 3D side wall) */}
+              {[76, 88, 100, 112, 124, 136, 148, 160, 172, 184, 196].map((wy, row) => (
+                <g key={wy}>
+                  {[64, 74, 84, 92].map((wx, col) => {
+                    const lit = (row * 3 + col) % 5 !== 0;
+                    if (!lit) return null;
+                    const c = (row + col) % 3 === 0 ? "#FEF08A" : (row + col) % 3 === 1 ? "#7DD3FC" : "#FBBF24";
+                    return (
+                      <rect
+                        key={wx}
+                        x={wx}
+                        y={wy}
+                        width="6.5"
+                        height="3.4"
+                        rx="0.7"
+                        fill={c}
+                        opacity={0.78 + ((row + col) % 2) * 0.18}
+                        className={(row + col) % 7 === 0 ? "anime-window-twinkle" : undefined}
+                      />
+                    );
+                  })}
+                  {row % 2 === 0 && (
+                    <polygon
+                      points={`106,${wy + 2} 123,${wy + 9} 123,${wy + 12.2} 106,${wy + 5.2}`}
+                      fill={row % 4 === 0 ? "#FEF08A" : "#38BDF8"}
+                      opacity="0.45"
+                    />
+                  )}
+                </g>
+              ))}
+
+              {/* Building 3 (HERO Iconic Stepped 3D Anime Skyscraper with Glass Crown & Pulsing Spire) */}
+              {/* Steel Spire + Animated Red Aviation Beacon */}
+              <line x1="170" y1="10" x2="170" y2="26" stroke="#CBD5E1" strokeWidth="1.8" />
+              <circle cx="170" cy="10" r="9.5" fill="url(#nyLeftBeaconGlow)" className="anime-beacon-pulse" />
+              <circle cx="170" cy="10" r="2.5" fill="#FFE4E6" className="anime-beacon-pulse" />
+              {/* Upper Stepped Glass Crown (3D Chamfered Roof) */}
+              <polygon points="146,56 146,34 170,20 196,34 196,56" fill="url(#nyLeftHeroFront)" />
+              <polygon points="196,56 196,34 220,44 220,66" fill="url(#nyLeftHeroSide)" />
+              <polygon points="170,20 196,34 220,44 194,30" fill="#BAE6FD" opacity="0.56" />
+              <path d="M146 34 L170 20 L196 34 L220 44" fill="none" stroke="#FEF08A" strokeWidth="1.9" />
+              {/* Mid-Shaft (Stepped Setback) */}
+              <polygon points="140,132 140,56 202,56 202,132" fill="url(#nyLeftHeroFront)" />
+              <polygon points="202,132 202,56 232,68 232,140" fill="url(#nyLeftHeroSide)" />
+              {/* Lower Wide Podium */}
+              <polygon points="132,210 132,132 206,132 206,210" fill="url(#nyLeftHeroFront)" />
+              <polygon points="206,210 206,132 240,144 240,210" fill="url(#nyLeftHeroSide)" />
+              {/* Dramatic Anime Diagonal Sky-Reflection Slash on Glass Facade (strictly bounded per tier) */}
+              <polygon points="140,116 202,62 202,94 158,132 140,132" fill="url(#nyLeftGlassGlint)" />
+              <polygon points="132,190 198,132 206,132 206,146 132,210" fill="url(#nyLeftGlassGlint)" />
+              {/* Illuminated Architectural Edge Trims & Sky-Deck Bands */}
+              <line x1="140" y1="56" x2="202" y2="56" stroke="#E0F2FE" strokeWidth="1.6" />
+              <line x1="140" y1="92" x2="202" y2="92" stroke="#FEF08A" strokeOpacity="0.85" strokeWidth="2.2" />
+              <line x1="202" y1="92" x2="232" y2="104" stroke="#F59E0B" strokeOpacity="0.6" strokeWidth="1.8" />
+              <line x1="132" y1="132" x2="206" y2="132" stroke="#7DD3FC" strokeWidth="2" />
+              <line x1="206" y1="132" x2="240" y2="144" stroke="#38BDF8" strokeOpacity="0.62" strokeWidth="1.6" />
+              {/* Razor-Sharp Glowing Front-Right 3D Corner Spine */}
+              <line x1="202" y1="56" x2="202" y2="132" stroke="#E0F2FE" strokeOpacity="0.82" strokeWidth="1.6" />
+              <line x1="206" y1="132" x2="206" y2="210" stroke="#BAE6FD" strokeOpacity="0.78" strokeWidth="1.6" />
+              {/* Vertical Glass Curtain-Wall Mullions */}
+              {[154, 170, 186].map((mx) => (
+                <line key={mx} x1={mx} y1="36" x2={mx} y2="210" stroke="#BAE6FD" strokeOpacity="0.2" strokeWidth="1" />
+              ))}
+              {/* Rich Multi-Floor Micro-Windows on Hero 3D Tower */}
+              {[42, 64, 74, 83, 100, 110, 120, 142, 154, 166, 178, 190, 200].map((wy, row) => (
+                <g key={wy}>
+                  {[145, 158, 172, 186].map((wx, col) => {
+                    const show = (row * 5 + col * 2) % 4 !== 0;
+                    if (!show) return null;
+                    const fill =
+                      (row + col) % 4 === 0
+                        ? "#FEF9C3"
+                        : (row + col) % 4 === 1
+                          ? "#FBBF24"
+                          : (row + col) % 4 === 2
+                            ? "#7DD3FC"
+                            : "#FDE047";
+                    return (
+                      <rect
+                        key={wx}
+                        x={wx}
+                        y={wy}
+                        width="8.5"
+                        height="3.6"
+                        rx="0.8"
+                        fill={fill}
+                        opacity={0.84 + ((row + col) % 2) * 0.14}
+                        className={(row + col) % 6 === 0 ? "anime-window-twinkle" : undefined}
+                      />
+                    );
+                  })}
+                  {wy > 56 && row % 2 === 1 && (
+                    <polygon
+                      points={`${wy < 132 ? 207 : 211},${wy + 2} ${wy < 132 ? 227 : 234},${wy + 10} ${wy < 132 ? 227 : 234},${wy + 13.5} ${wy < 132 ? 207 : 211},${wy + 5.5}`}
+                      fill={row % 3 === 0 ? "#FEF08A" : "#7DD3FC"}
+                      opacity="0.48"
+                    />
+                  )}
+                </g>
+              ))}
+
+              {/* Building 4 (Mid-Right Waterfront 3D Condo with Warm Amber Terrace & Neon Strip) */}
+              <polygon points="244,210 244,96 294,96 294,210" fill="url(#nyLeftFrontBright)" />
+              <polygon points="294,210 294,96 320,106 320,210" fill="url(#nyLeftSideDark)" />
+              <polygon points="244,162 294,116 294,136 244,182" fill="url(#nyLeftGlassGlint)" />
+              <line x1="244" y1="96" x2="294" y2="96" stroke="#FEF08A" strokeWidth="1.6" />
+              <line x1="294" y1="96" x2="294" y2="210" stroke="#7DD3FC" strokeOpacity="0.68" strokeWidth="1.4" />
+              <rect x="285" y="102" width="4" height="24" rx="1.2" fill="#38BDF8" />
+              {[108, 120, 132, 146, 160, 174, 188].map((wy, i) => (
+                <g key={wy}>
+                  <rect x="252" y={wy} width="12" height="3.4" rx="0.8" fill={i % 2 === 0 ? "#FEF08A" : "#F59E0B"} opacity="0.88" />
+                  <rect x="268" y={wy} width="12" height="3.4" rx="0.8" fill={i % 3 === 0 ? "#BAE6FD" : "#FEF9C3"} opacity="0.86" />
+                  <polygon
+                    points={`299,${wy + 2} 314,${wy + 8} 314,${wy + 11} 299,${wy + 5}`}
+                    fill="#FDE047"
+                    opacity="0.42"
+                  />
+                </g>
+              ))}
+              {/* Waterfront Promenade Streetlamps */}
+              {[34, 124, 236, 316].map((lx) => (
+                <circle key={lx} cx={lx} cy="206" r="2.2" fill="#FEF08A" opacity="0.92" />
               ))}
             </svg>
-            <svg viewBox="0 0 240 130" className="hidden h-22 w-36 shrink-0 md:block md:h-28 md:w-48 lg:h-34 lg:w-60" aria-hidden="true">
+
+            {/* RIGHT 3D ANIME METROPOLIS CLUSTER (2-point perspective receding toward center-left) */}
+            <svg
+              viewBox="0 0 340 210"
+              preserveAspectRatio="xMaxYMax meet"
+              className="hidden h-28 w-40 shrink-0 md:block md:h-36 md:w-52 lg:h-48 lg:w-72 xl:h-52 xl:w-80"
+              aria-hidden="true"
+            >
               <defs>
-                <radialGradient id="nyBldgRightGlow" cx="50%" cy="68%" r="54%">
-                  <stop offset="0%" stopColor="#6366F1" stopOpacity="0.48" />
-                  <stop offset="55%" stopColor="#F472B6" stopOpacity="0.16" />
+                <radialGradient id="nyRightAnimeGlow" cx="50%" cy="74%" r="54%">
+                  <stop offset="0%" stopColor="#818CF8" stopOpacity="0.58" />
+                  <stop offset="48%" stopColor="#38BDF8" stopOpacity="0.22" />
                   <stop offset="100%" stopColor="#05081A" stopOpacity="0" />
                 </radialGradient>
-                <linearGradient id="nyBldgRightA" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#4A65A8" />
-                  <stop offset="100%" stopColor="#253766" />
+                <linearGradient id="nyRightFrontBright" x1="1" y1="0" x2="0.8" y2="1">
+                  <stop offset="0%" stopColor="#5B78C7" />
+                  <stop offset="45%" stopColor="#354B8E" />
+                  <stop offset="100%" stopColor="#1B2752" />
                 </linearGradient>
-                <linearGradient id="nyBldgRightB" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#364D87" />
-                  <stop offset="100%" stopColor="#1B2A52" />
+                <linearGradient id="nyRightSideDark" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#263468" />
+                  <stop offset="100%" stopColor="#0E1533" />
                 </linearGradient>
+                <linearGradient id="nyRightHeroFront" x1="1" y1="0" x2="0.85" y2="1">
+                  <stop offset="0%" stopColor="#6D8EE0" />
+                  <stop offset="42%" stopColor="#3E58A3" />
+                  <stop offset="100%" stopColor="#1C2957" />
+                </linearGradient>
+                <linearGradient id="nyRightHeroSide" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#2C3E7A" />
+                  <stop offset="100%" stopColor="#101838" />
+                </linearGradient>
+                <linearGradient id="nyRightGlassGlint" x1="1" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.34" />
+                  <stop offset="50%" stopColor="#BAE6FD" stopOpacity="0.06" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                </linearGradient>
+                <radialGradient id="nyRightBeaconGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#FDE047" stopOpacity="0.95" />
+                  <stop offset="55%" stopColor="#F59E0B" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
+                </radialGradient>
               </defs>
-              <ellipse cx="122" cy="88" rx="116" ry="52" fill="url(#nyBldgRightGlow)" />
-              <rect x="2" y="72" width="46" height="58" fill="url(#nyBldgRightB)" stroke="#60A5FA" strokeOpacity="0.45" strokeWidth="1.2" />
-              <rect x="46" y="44" width="48" height="86" fill="url(#nyBldgRightA)" stroke="#93C5FD" strokeOpacity="0.58" strokeWidth="1.3" />
-              <line x1="46" y1="45" x2="94" y2="45" stroke="#38BDF8" strokeOpacity="0.72" strokeWidth="1.6" />
-              <rect x="94" y="82" width="38" height="48" fill="url(#nyBldgRightB)" stroke="#60A5FA" strokeOpacity="0.42" strokeWidth="1.1" />
-              <line x1="158" y1="2" x2="158" y2="8" stroke="#93C5FD" strokeWidth="1.6" />
-              <circle cx="158" cy="2.5" r="2.2" fill="#FEF08A" />
-              <path d="M132 130 V22 L158 6 L184 22 V130 Z" fill="url(#nyBldgRightA)" stroke="#93C5FD" strokeOpacity="0.72" strokeWidth="1.4" />
-              <path d="M132 22 L158 6 L184 22" fill="none" stroke="#FEF08A" strokeOpacity="0.82" strokeWidth="1.8" />
-              <line x1="158" y1="8" x2="158" y2="130" stroke="#7DD3FC" strokeOpacity="0.22" strokeWidth="1.1" />
-              <rect x="184" y="74" width="54" height="56" fill="url(#nyBldgRightB)" stroke="#60A5FA" strokeOpacity="0.45" strokeWidth="1.2" />
-              {[
-                [144, 34], [164, 34], [144, 50], [164, 50], [144, 66], [164, 66], [144, 82], [164, 82],
-                [56, 56], [74, 56], [56, 72], [74, 72], [14, 84], [30, 84], [198, 86], [216, 86],
-              ].map(([wx, wy], i) => (
-                <rect key={i} x={wx} y={wy} width="8" height="10" rx="1.5" fill={i % 3 === 0 ? "#F59E0B" : i % 3 === 1 ? "#FEF08A" : "#FB7185"} opacity="0.92" />
+
+              <ellipse cx="172" cy="146" rx="156" ry="68" fill="url(#nyRightAnimeGlow)" />
+
+              {/* Building 1 (Mid-Left Waterfront 3D Condo receding left) */}
+              <polygon points="20,210 20,104 46,94 46,210" fill="url(#nyRightSideDark)" />
+              <polygon points="46,210 46,94 96,94 96,210" fill="url(#nyRightFrontBright)" />
+              <polygon points="46,118 96,162 96,182 46,138" fill="url(#nyRightGlassGlint)" />
+              <line x1="46" y1="94" x2="96" y2="94" stroke="#38BDF8" strokeWidth="1.6" />
+              <line x1="46" y1="94" x2="46" y2="210" stroke="#93C5FD" strokeOpacity="0.68" strokeWidth="1.4" />
+              {[106, 118, 130, 144, 158, 172, 186].map((wy, i) => (
+                <g key={wy}>
+                  <rect x="54" y={wy} width="14" height="3.4" rx="0.8" fill={i % 2 === 0 ? "#FEF08A" : "#7DD3FC"} opacity="0.88" />
+                  <rect x="74" y={wy} width="14" height="3.4" rx="0.8" fill={i % 3 === 0 ? "#F472B6" : "#FEF9C3"} opacity="0.86" />
+                  <polygon
+                    points={`41,${wy + 2} 25,${wy + 8} 25,${wy + 11} 41,${wy + 5}`}
+                    fill="#7DD3FC"
+                    opacity="0.42"
+                  />
+                </g>
+              ))}
+
+              {/* Building 2 (HERO Slanted-Crown 3D Anime Landmark Tower) */}
+              <line x1="176" y1="10" x2="176" y2="22" stroke="#CBD5E1" strokeWidth="1.8" />
+              <circle cx="176" cy="10" r="9.5" fill="url(#nyRightBeaconGlow)" className="anime-beacon-pulse" />
+              <circle cx="176" cy="10" r="2.5" fill="#FEF9C3" className="anime-beacon-pulse" />
+              <line x1="190" y1="12" x2="190" y2="28" stroke="#94A3B8" strokeWidth="1.3" />
+              {/* Diagonal Modernist Crown (Anime Tokyo / Bangkok Landmark) */}
+              <polygon points="108,64 108,42 136,30 136,54" fill="url(#nyRightHeroSide)" />
+              <polygon points="136,54 136,30 198,18 198,54" fill="url(#nyRightHeroFront)" />
+              <path d="M108 42 L136 30 L198 18" fill="none" stroke="#FEF08A" strokeWidth="1.9" />
+              {/* Mid Shaft */}
+              <polygon points="102,140 102,66 134,54 134,132" fill="url(#nyRightHeroSide)" />
+              <polygon points="134,132 134,54 202,54 202,132" fill="url(#nyRightHeroFront)" />
+              {/* Lower Wide Podium */}
+              <polygon points="96,210 96,144 130,132 130,210" fill="url(#nyRightHeroSide)" />
+              <polygon points="130,210 130,132 208,132 208,210" fill="url(#nyRightHeroFront)" />
+              {/* Glass Specular Slash */}
+              <polygon points="134,66 202,126 202,154 134,94" fill="url(#nyRightGlassGlint)" />
+              {/* Luminous Architectural Corner & Deck Trims */}
+              <line x1="134" y1="54" x2="202" y2="54" stroke="#E0F2FE" strokeWidth="1.6" />
+              <line x1="134" y1="90" x2="202" y2="90" stroke="#F472B6" strokeOpacity="0.88" strokeWidth="2.2" />
+              <line x1="102" y1="102" x2="134" y2="90" stroke="#EC4899" strokeOpacity="0.58" strokeWidth="1.8" />
+              <line x1="130" y1="132" x2="208" y2="132" stroke="#7DD3FC" strokeWidth="2" />
+              <line x1="96" y1="144" x2="130" y2="132" stroke="#38BDF8" strokeOpacity="0.62" strokeWidth="1.6" />
+              <line x1="134" y1="54" x2="134" y2="132" stroke="#E0F2FE" strokeOpacity="0.82" strokeWidth="1.6" />
+              <line x1="130" y1="132" x2="130" y2="210" stroke="#BAE6FD" strokeOpacity="0.78" strokeWidth="1.6" />
+              {[150, 168, 186].map((mx) => (
+                <line key={mx} x1={mx} y1="28" x2={mx} y2="210" stroke="#BAE6FD" strokeOpacity="0.2" strokeWidth="1" />
+              ))}
+              {[38, 62, 72, 81, 98, 108, 118, 142, 154, 166, 178, 190, 200].map((wy, row) => (
+                <g key={wy}>
+                  {[140, 154, 170, 186].map((wx, col) => {
+                    const show = (row * 4 + col * 3) % 5 !== 0;
+                    if (!show) return null;
+                    const fill =
+                      (row + col) % 4 === 0
+                        ? "#FEF08A"
+                        : (row + col) % 4 === 1
+                          ? "#7DD3FC"
+                          : (row + col) % 4 === 2
+                            ? "#F59E0B"
+                            : "#FBCFE8";
+                    return (
+                      <rect
+                        key={wx}
+                        x={wx}
+                        y={wy}
+                        width="9"
+                        height="3.6"
+                        rx="0.8"
+                        fill={fill}
+                        opacity={0.84 + ((row + col) % 2) * 0.14}
+                        className={(row + col) % 7 === 0 ? "anime-window-twinkle" : undefined}
+                      />
+                    );
+                  })}
+                  {wy > 56 && row % 2 === 0 && (
+                    <polygon
+                      points={`${wy < 132 ? 129 : 125},${wy + 2} ${wy < 132 ? 108 : 102},${wy + 10} ${wy < 132 ? 108 : 102},${wy + 13.5} ${wy < 132 ? 129 : 125},${wy + 5.5}`}
+                      fill={row % 4 === 0 ? "#FDE047" : "#F472B6"}
+                      opacity="0.46"
+                    />
+                  )}
+                </g>
+              ))}
+
+              {/* Building 3 (Far-Right 3D High-Rise with Cyan Neon Strip) */}
+              <polygon points="212,210 212,78 238,68 238,210" fill="url(#nyRightSideDark)" />
+              <polygon points="238,210 238,68 296,68 296,210" fill="url(#nyRightFrontBright)" />
+              <polygon points="238,88 296,138 296,162 238,112" fill="url(#nyRightGlassGlint)" />
+              <line x1="238" y1="68" x2="296" y2="68" stroke="#FEF08A" strokeWidth="1.6" />
+              <line x1="238" y1="68" x2="238" y2="210" stroke="#7DD3FC" strokeOpacity="0.72" strokeWidth="1.4" />
+              <rect x="286" y="74" width="4.5" height="28" rx="1.4" fill="#38BDF8" />
+              {[80, 92, 104, 116, 128, 140, 154, 168, 182, 196].map((wy, i) => (
+                <g key={wy}>
+                  <rect x="246" y={wy} width="12" height="3.4" rx="0.8" fill={i % 2 === 0 ? "#FEF08A" : "#38BDF8"} opacity="0.88" />
+                  <rect x="264" y={wy} width="14" height="3.4" rx="0.8" fill={i % 3 === 0 ? "#F59E0B" : "#FEF9C3"} opacity="0.84" />
+                  <polygon
+                    points={`233,${wy + 2} 217,${wy + 8} 217,${wy + 11} 233,${wy + 5}`}
+                    fill="#7DD3FC"
+                    opacity="0.44"
+                  />
+                </g>
+              ))}
+
+              {/* Building 4 (Right Edge 3D Block) */}
+              <polygon points="288,210 288,120 298,114 298,210" fill="url(#nyRightSideDark)" />
+              <polygon points="298,210 298,114 336,114 336,210" fill="url(#nyRightFrontBright)" />
+              <line x1="298" y1="114" x2="336" y2="114" stroke="#BAE6FD" strokeWidth="1.3" />
+              <line x1="298" y1="114" x2="298" y2="210" stroke="#93C5FD" strokeOpacity="0.55" strokeWidth="1.1" />
+              {[126, 140, 154, 168, 184].map((wy, i) => (
+                <rect key={wy} x="306" y={wy} width="18" height="3.4" rx="0.8" fill={i % 2 === 0 ? "#FEF08A" : "#BAE6FD"} opacity="0.82" />
+              ))}
+
+              {[28, 108, 218, 306].map((lx) => (
+                <circle key={lx} cx={lx} cy="206" r="2.2" fill="#FEF08A" opacity="0.92" />
               ))}
             </svg>
           </div>

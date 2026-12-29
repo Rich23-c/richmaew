@@ -123,17 +123,113 @@ h4,
   animation: seasonal-wave-drift 8s ease-in-out infinite;
 }
 
+@keyframes anime-beacon-pulse {
+  0%,
+  100% {
+    opacity: 0.32;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes anime-window-twinkle {
+  0%,
+  100% {
+    opacity: 0.94;
+  }
+  45% {
+    opacity: 0.42;
+  }
+  55% {
+    opacity: 0.98;
+  }
+}
+
+@keyframes anime-searchlight-a {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+    opacity: 0.24;
+  }
+  50% {
+    transform: rotate(10deg);
+    opacity: 0.42;
+  }
+}
+
+@keyframes anime-searchlight-b {
+  0%,
+  100% {
+    transform: rotate(12deg);
+    opacity: 0.22;
+  }
+  50% {
+    transform: rotate(-12deg);
+    opacity: 0.38;
+  }
+}
+
+@keyframes anime-water-shimmer {
+  0%,
+  100% {
+    transform: translate3d(-6px, 0, 0);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translate3d(6px, 0, 0);
+    opacity: 0.92;
+  }
+}
+
 .seasonal-aurora-drift {
   opacity: 0.72;
   will-change: transform, opacity;
   animation: seasonal-aurora-drift 14s ease-in-out infinite;
 }
 
+.anime-beacon-pulse {
+  will-change: opacity;
+  animation: anime-beacon-pulse 2.2s ease-in-out infinite;
+}
+
+.anime-window-twinkle {
+  will-change: opacity;
+  animation: anime-window-twinkle 4.8s ease-in-out infinite;
+}
+
+.anime-searchlight-a {
+  opacity: 0.28;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  will-change: transform, opacity;
+  animation: anime-searchlight-a 11s ease-in-out infinite;
+}
+
+.anime-searchlight-b {
+  opacity: 0.26;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  will-change: transform, opacity;
+  animation: anime-searchlight-b 13s ease-in-out infinite;
+}
+
+.anime-water-shimmer {
+  opacity: 0.72;
+  will-change: transform, opacity;
+  animation: anime-water-shimmer 4.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .seasonal-bottom-bob,
   .seasonal-lantern-sway,
   .seasonal-wave-drift,
-  .seasonal-aurora-drift {
+  .seasonal-aurora-drift,
+  .anime-beacon-pulse,
+  .anime-window-twinkle,
+  .anime-searchlight-a,
+  .anime-searchlight-b,
+  .anime-water-shimmer {
     animation: none !important;
     transform: none !important;
   }
