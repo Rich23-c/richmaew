@@ -22,7 +22,8 @@ const THEME_GLOWS: Record<
     topRight: "radial-gradient(circle, rgba(244,63,94,0.28) 0%, rgba(251,191,36,0.16) 45%, transparent 72%)",
     auroraRibbon:
       "linear-gradient(105deg, rgba(56,189,248,0.14) 0%, rgba(168,85,247,0.22) 38%, rgba(244,63,94,0.18) 68%, rgba(251,191,36,0.16) 100%)",
-    bottomHorizon: "radial-gradient(ellipse at 50% 100%, rgba(251,191,36,0.34) 0%, rgba(124,58,237,0.22) 48%, transparent 75%)",
+    bottomHorizon:
+      "linear-gradient(to top, rgba(99,102,241,0.44) 0%, rgba(168,85,247,0.24) 36%, rgba(251,191,36,0.12) 56%, transparent 82%)",
   },
   christmas: {
     topLeft: "radial-gradient(circle, rgba(147,197,253,0.56) 0%, transparent 70%)",
@@ -1419,39 +1420,52 @@ function BottomSeasonalHorizon({ themeId }: { themeId: FestiveThemeId }) {
           {/* 3-Layer Metropolitan Riverside Skyline & Suspension Bridge */}
           <svg viewBox="0 0 1440 190" preserveAspectRatio="none" className="block h-28 w-full sm:h-44" aria-hidden="true">
             <defs>
+              <linearGradient id="nyCityHaze" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stopColor="#6366F1" stopOpacity="0.52" />
+                <stop offset="48%" stopColor="#A855F7" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#05081A" stopOpacity="0" />
+              </linearGradient>
               <linearGradient id="nySkyFar" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#312E81" stopOpacity="0.62" />
-                <stop offset="100%" stopColor="#0F172A" stopOpacity="0.88" />
+                <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.78" />
+                <stop offset="100%" stopColor="#1E1B4B" stopOpacity="0.96" />
               </linearGradient>
               <linearGradient id="nyRiverBg" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#1E1B4B" stopOpacity="0.88" />
-                <stop offset="100%" stopColor="#040714" stopOpacity="0.99" />
+                <stop offset="0%" stopColor="#262262" stopOpacity="0.94" />
+                <stop offset="100%" stopColor="#060B1E" stopOpacity="0.99" />
               </linearGradient>
             </defs>
-            {/* Far Hazy Skyline Spanning Full 100% Width */}
+            {/* Full-Width City Horizon Backlight Haze (separates skyline cleanly from night sky) */}
+            <rect x="0" y="34" width="1440" height="106" fill="url(#nyCityHaze)" />
+            {/* Far Hazy Skyline Spanning Full 100% Width with Luminous Edge Rim */}
             <path
               d="M0 140 V108 H64 V88 H118 V116 H184 V78 H236 V112 H316 V94 H384 V124 H462 V84 H518 V118 H604 V72 L620 44 L636 72 V116 H744 V92 H812 V122 H894 V82 H952 V114 H1038 V96 H1116 V76 H1176 V112 H1256 V88 H1338 V118 H1392 V94 H1440 V140 Z"
               fill="url(#nySkyFar)"
+              stroke="#818CF8"
+              strokeOpacity="0.58"
+              strokeWidth="1.2"
             />
             {/* Illuminated Suspension Bridge: True Catenary Cables, Hangers, Towers & Deck */}
-            <line x1="240" y1="126" x2="1200" y2="126" stroke="#1E293B" strokeWidth="3.5" />
-            <line x1="240" y1="124" x2="1200" y2="124" stroke="#FDE047" strokeOpacity="0.48" strokeWidth="1.2" strokeDasharray="8 10" />
-            <line x1="480" y1="68" x2="480" y2="140" stroke="#1E293B" strokeWidth="6" />
-            <line x1="960" y1="68" x2="960" y2="140" stroke="#1E293B" strokeWidth="6" />
-            <line x1="560" y1="86" x2="560" y2="126" stroke="#FBBF24" strokeOpacity="0.28" strokeWidth="1" />
-            <line x1="640" y1="96" x2="640" y2="126" stroke="#FBBF24" strokeOpacity="0.28" strokeWidth="1" />
-            <line x1="720" y1="100" x2="720" y2="126" stroke="#FBBF24" strokeOpacity="0.28" strokeWidth="1" />
-            <line x1="800" y1="96" x2="800" y2="126" stroke="#FBBF24" strokeOpacity="0.28" strokeWidth="1" />
-            <line x1="880" y1="86" x2="880" y2="126" stroke="#FBBF24" strokeOpacity="0.28" strokeWidth="1" />
-            <path d="M240 126 Q380 116 480 68 Q720 132 960 68 Q1060 116 1200 126" fill="none" stroke="#FBBF24" strokeOpacity="0.56" strokeWidth="2.4" />
-            <circle cx="480" cy="68" r="2.8" fill="#FEF08A" opacity="0.88" />
-            <circle cx="960" cy="68" r="2.8" fill="#FEF08A" opacity="0.88" />
+            <line x1="240" y1="126" x2="1200" y2="126" stroke="#475569" strokeWidth="3.5" />
+            <line x1="240" y1="124" x2="1200" y2="124" stroke="#FDE047" strokeOpacity="0.65" strokeWidth="1.3" strokeDasharray="8 10" />
+            <line x1="480" y1="68" x2="480" y2="140" stroke="#475569" strokeWidth="6" />
+            <line x1="478" y1="68" x2="478" y2="140" stroke="#CBD5E1" strokeOpacity="0.45" strokeWidth="1.2" />
+            <line x1="960" y1="68" x2="960" y2="140" stroke="#475569" strokeWidth="6" />
+            <line x1="958" y1="68" x2="958" y2="140" stroke="#CBD5E1" strokeOpacity="0.45" strokeWidth="1.2" />
+            <line x1="560" y1="86" x2="560" y2="126" stroke="#FBBF24" strokeOpacity="0.36" strokeWidth="1" />
+            <line x1="640" y1="96" x2="640" y2="126" stroke="#FBBF24" strokeOpacity="0.36" strokeWidth="1" />
+            <line x1="720" y1="100" x2="720" y2="126" stroke="#FBBF24" strokeOpacity="0.36" strokeWidth="1" />
+            <line x1="800" y1="96" x2="800" y2="126" stroke="#FBBF24" strokeOpacity="0.36" strokeWidth="1" />
+            <line x1="880" y1="86" x2="880" y2="126" stroke="#FBBF24" strokeOpacity="0.36" strokeWidth="1" />
+            <path d="M240 126 Q380 116 480 68 Q720 132 960 68 Q1060 116 1200 126" fill="none" stroke="#FBBF24" strokeOpacity="0.68" strokeWidth="2.4" />
+            <circle cx="480" cy="68" r="3" fill="#FEF08A" opacity="0.95" />
+            <circle cx="960" cy="68" r="3" fill="#FEF08A" opacity="0.95" />
             {/* Waterfront River Band & Shimmering Golden Reflections */}
             <rect x="0" y="138" width="1440" height="52" fill="url(#nyRiverBg)" />
+            <line x1="0" y1="138.5" x2="1440" y2="138.5" stroke="#93C5FD" strokeOpacity="0.48" strokeWidth="1.4" />
             <path
               d="M80 156 H280 M390 166 H580 M640 154 H820 M890 168 H1080 M1140 158 H1360"
               stroke="#FDE047"
-              strokeOpacity="0.34"
+              strokeOpacity="0.44"
               strokeWidth="2.2"
               strokeLinecap="round"
             />
@@ -1459,21 +1473,80 @@ function BottomSeasonalHorizon({ themeId }: { themeId: FestiveThemeId }) {
           {/* Edge-Anchored Foreground Illuminated Skyscrapers seated flush on waterfront shoreline (y=138 => 27.37%) */}
           <div className="pointer-events-none absolute inset-x-0 bottom-[27%] flex items-end justify-between px-2 pr-44 sm:px-6 sm:pr-64">
             <svg viewBox="0 0 260 130" className="h-22 w-40 shrink-0 md:h-28 md:w-52 lg:h-34 lg:w-64" aria-hidden="true">
-              <path d="M0 130 V74 H44 V42 H88 V80 H122 V24 L149 8 L176 24 V74 H214 V50 H260 V130 Z" fill="#090E20" />
+              <defs>
+                <radialGradient id="nyBldgLeftGlow" cx="52%" cy="68%" r="54%">
+                  <stop offset="0%" stopColor="#6366F1" stopOpacity="0.48" />
+                  <stop offset="55%" stopColor="#38BDF8" stopOpacity="0.18" />
+                  <stop offset="100%" stopColor="#05081A" stopOpacity="0" />
+                </radialGradient>
+                <linearGradient id="nyBldgLeftA" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#4A65A8" />
+                  <stop offset="100%" stopColor="#253766" />
+                </linearGradient>
+                <linearGradient id="nyBldgLeftB" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#364D87" />
+                  <stop offset="100%" stopColor="#1B2A52" />
+                </linearGradient>
+              </defs>
+              {/* Subtle atmospheric city halo behind foreground towers */}
+              <ellipse cx="132" cy="88" rx="126" ry="52" fill="url(#nyBldgLeftGlow)" />
+              {/* Left wing low-rise */}
+              <rect x="2" y="74" width="44" height="56" fill="url(#nyBldgLeftB)" stroke="#60A5FA" strokeOpacity="0.45" strokeWidth="1.2" />
+              {/* Mid-left tower */}
+              <rect x="44" y="42" width="46" height="88" fill="url(#nyBldgLeftA)" stroke="#93C5FD" strokeOpacity="0.58" strokeWidth="1.3" />
+              <line x1="44" y1="43" x2="90" y2="43" stroke="#FEF08A" strokeOpacity="0.72" strokeWidth="1.6" />
+              {/* Mid connector block */}
+              <rect x="88" y="80" width="36" height="50" fill="url(#nyBldgLeftB)" stroke="#60A5FA" strokeOpacity="0.42" strokeWidth="1.1" />
+              {/* Hero crowned skyscraper with spire & glass curtain ribs */}
+              <line x1="149" y1="2" x2="149" y2="10" stroke="#93C5FD" strokeWidth="1.6" />
+              <circle cx="149" cy="2.5" r="2.2" fill="#F43F5E" />
+              <path d="M122 130 V24 L149 8 L176 24 V130 Z" fill="url(#nyBldgLeftA)" stroke="#93C5FD" strokeOpacity="0.72" strokeWidth="1.4" />
+              <path d="M122 24 L149 8 L176 24" fill="none" stroke="#FEF08A" strokeOpacity="0.82" strokeWidth="1.8" />
+              <line x1="149" y1="10" x2="149" y2="130" stroke="#7DD3FC" strokeOpacity="0.22" strokeWidth="1.1" />
+              {/* Right connector & mid-right tower */}
+              <rect x="176" y="74" width="38" height="56" fill="url(#nyBldgLeftB)" stroke="#60A5FA" strokeOpacity="0.42" strokeWidth="1.1" />
+              <rect x="212" y="50" width="46" height="80" fill="url(#nyBldgLeftA)" stroke="#93C5FD" strokeOpacity="0.55" strokeWidth="1.3" />
+              <line x1="212" y1="51" x2="258" y2="51" stroke="#38BDF8" strokeOpacity="0.75" strokeWidth="1.6" />
               {[
-                [136, 36], [152, 36], [136, 52], [152, 52], [136, 68], [152, 68],
-                [56, 56], [70, 56], [56, 72], [70, 72], [224, 66], [240, 66], [16, 90],
+                [134, 34], [154, 34], [134, 50], [154, 50], [134, 66], [154, 66], [134, 82], [154, 82],
+                [54, 54], [70, 54], [54, 70], [70, 70], [54, 86], [70, 86],
+                [222, 62], [238, 62], [222, 78], [238, 78], [14, 86], [28, 86], [98, 92], [188, 88],
               ].map(([wx, wy], i) => (
-                <rect key={i} x={wx} y={wy} width="8" height="10" rx="1.5" fill={i % 3 === 0 ? "#FEF08A" : i % 3 === 1 ? "#F59E0B" : "#38BDF8"} opacity="0.88" />
+                <rect key={i} x={wx} y={wy} width="8" height="10" rx="1.5" fill={i % 3 === 0 ? "#FEF08A" : i % 3 === 1 ? "#F59E0B" : "#7DD3FC"} opacity="0.92" />
               ))}
             </svg>
             <svg viewBox="0 0 240 130" className="hidden h-22 w-36 shrink-0 md:block md:h-28 md:w-48 lg:h-34 lg:w-60" aria-hidden="true">
-              <path d="M0 130 V72 H46 V44 H94 V82 H132 V22 L158 6 L184 22 V74 H240 V130 Z" fill="#090E20" />
+              <defs>
+                <radialGradient id="nyBldgRightGlow" cx="50%" cy="68%" r="54%">
+                  <stop offset="0%" stopColor="#6366F1" stopOpacity="0.48" />
+                  <stop offset="55%" stopColor="#F472B6" stopOpacity="0.16" />
+                  <stop offset="100%" stopColor="#05081A" stopOpacity="0" />
+                </radialGradient>
+                <linearGradient id="nyBldgRightA" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#4A65A8" />
+                  <stop offset="100%" stopColor="#253766" />
+                </linearGradient>
+                <linearGradient id="nyBldgRightB" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#364D87" />
+                  <stop offset="100%" stopColor="#1B2A52" />
+                </linearGradient>
+              </defs>
+              <ellipse cx="122" cy="88" rx="116" ry="52" fill="url(#nyBldgRightGlow)" />
+              <rect x="2" y="72" width="46" height="58" fill="url(#nyBldgRightB)" stroke="#60A5FA" strokeOpacity="0.45" strokeWidth="1.2" />
+              <rect x="46" y="44" width="48" height="86" fill="url(#nyBldgRightA)" stroke="#93C5FD" strokeOpacity="0.58" strokeWidth="1.3" />
+              <line x1="46" y1="45" x2="94" y2="45" stroke="#38BDF8" strokeOpacity="0.72" strokeWidth="1.6" />
+              <rect x="94" y="82" width="38" height="48" fill="url(#nyBldgRightB)" stroke="#60A5FA" strokeOpacity="0.42" strokeWidth="1.1" />
+              <line x1="158" y1="2" x2="158" y2="8" stroke="#93C5FD" strokeWidth="1.6" />
+              <circle cx="158" cy="2.5" r="2.2" fill="#FEF08A" />
+              <path d="M132 130 V22 L158 6 L184 22 V130 Z" fill="url(#nyBldgRightA)" stroke="#93C5FD" strokeOpacity="0.72" strokeWidth="1.4" />
+              <path d="M132 22 L158 6 L184 22" fill="none" stroke="#FEF08A" strokeOpacity="0.82" strokeWidth="1.8" />
+              <line x1="158" y1="8" x2="158" y2="130" stroke="#7DD3FC" strokeOpacity="0.22" strokeWidth="1.1" />
+              <rect x="184" y="74" width="54" height="56" fill="url(#nyBldgRightB)" stroke="#60A5FA" strokeOpacity="0.45" strokeWidth="1.2" />
               {[
-                [146, 34], [164, 34], [146, 50], [164, 50], [146, 66], [164, 66],
-                [58, 58], [74, 58], [58, 74], [14, 84], [202, 84],
+                [144, 34], [164, 34], [144, 50], [164, 50], [144, 66], [164, 66], [144, 82], [164, 82],
+                [56, 56], [74, 56], [56, 72], [74, 72], [14, 84], [30, 84], [198, 86], [216, 86],
               ].map(([wx, wy], i) => (
-                <rect key={i} x={wx} y={wy} width="8" height="10" rx="1.5" fill={i % 3 === 0 ? "#F59E0B" : i % 3 === 1 ? "#FEF08A" : "#FB7185"} opacity="0.86" />
+                <rect key={i} x={wx} y={wy} width="8" height="10" rx="1.5" fill={i % 3 === 0 ? "#F59E0B" : i % 3 === 1 ? "#FEF08A" : "#FB7185"} opacity="0.92" />
               ))}
             </svg>
           </div>
@@ -1653,10 +1726,26 @@ function BottomSeasonalHorizon({ themeId }: { themeId: FestiveThemeId }) {
         <div className="relative w-full">
           {/* 3-Layer Haunted Castle Ridge, Misty Hills & Gothic Fence */}
           <svg viewBox="0 0 1440 180" preserveAspectRatio="none" className="block h-26 w-full sm:h-40" aria-hidden="true">
-            {/* Distant Haunted Castle Spire Silhouette */}
-            <path d="M650 136 V88 L672 56 L694 88 V102 H730 V74 L748 44 L766 74 V136 Z" fill="#2E1065" opacity="0.65" />
-            <rect x="742" y="88" width="12" height="16" rx="6" fill="#FDE047" opacity="0.65" />
-            <path d="M0 136 Q280 90 580 134 T1120 124 T1440 138 V180 H0 Z" fill="#1E1038" opacity="0.95" />
+            <defs>
+              <linearGradient id="hwCastleGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#6D28D9" stopOpacity="0.82" />
+                <stop offset="100%" stopColor="#2E1065" stopOpacity="0.96" />
+              </linearGradient>
+              <linearGradient id="hwHillGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#3B1D6A" stopOpacity="0.94" />
+                <stop offset="100%" stopColor="#140929" stopOpacity="0.99" />
+              </linearGradient>
+            </defs>
+            {/* Distant Haunted Castle Spire Silhouette with Moonlit Rim */}
+            <path
+              d="M650 136 V88 L672 56 L694 88 V102 H730 V74 L748 44 L766 74 V136 Z"
+              fill="url(#hwCastleGrad)"
+              stroke="#C084FC"
+              strokeOpacity="0.52"
+              strokeWidth="1.4"
+            />
+            <rect x="742" y="88" width="12" height="16" rx="6" fill="#FDE047" opacity="0.85" />
+            <path d="M0 136 Q280 90 580 134 T1120 124 T1440 138 V180 H0 Z" fill="url(#hwHillGrad)" stroke="#A855F7" strokeOpacity="0.38" strokeWidth="1.4" />
             <path d="M0 144 H1440 M0 162 H1440" stroke="#090514" strokeWidth="3" opacity="0.72" />
             {Array.from({ length: 36 }, (_, i) => (
               <line key={i} x1={20 + i * 40} y1="124" x2={20 + i * 40} y2="180" stroke="#090514" strokeWidth="2.5" opacity="0.68" />
@@ -1685,7 +1774,8 @@ function BottomSeasonalHorizon({ themeId }: { themeId: FestiveThemeId }) {
               <path d="M126 99 Q135 106 144 99" fill="none" stroke="#FEF08A" strokeWidth="2.4" strokeLinecap="round" />
             </svg>
             <svg viewBox="0 0 190 130" className="hidden h-24 w-36 shrink-0 md:block md:h-28 md:w-40 lg:h-34 lg:w-48" aria-hidden="true">
-              <path d="M128 124 V44 Q110 24 88 18 M128 68 Q154 46 174 40" stroke="#090514" strokeWidth="6.5" fill="none" strokeLinecap="round" />
+              <path d="M128 124 V44 Q110 24 88 18 M128 68 Q154 46 174 40" stroke="#C084FC" strokeOpacity="0.48" strokeWidth="8.2" fill="none" strokeLinecap="round" />
+              <path d="M128 124 V44 Q110 24 88 18 M128 68 Q154 46 174 40" stroke="#241242" strokeWidth="6" fill="none" strokeLinecap="round" />
               <g transform="translate(26, 20)">
                 <g className="seasonal-bottom-bob">
                   <path d="M8 86 V40 C8 22 50 22 50 40 V86 L39 76 L29 86 L19 76 Z" fill="#F8FAFC" opacity="0.94" />
@@ -1704,22 +1794,35 @@ function BottomSeasonalHorizon({ themeId }: { themeId: FestiveThemeId }) {
           {/* Moonlit Riverside Thai Temple Prang Silhouette + Golden River Reflection */}
           <svg viewBox="0 0 1440 180" preserveAspectRatio="none" className="block h-26 w-full sm:h-40" aria-hidden="true">
             <defs>
+              <linearGradient id="lkHorizonGlow" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.34" />
+                <stop offset="55%" stopColor="#3B82F6" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#060E24" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="lkPrangGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#435699" />
+                <stop offset="100%" stopColor="#1B2A59" />
+              </linearGradient>
               <linearGradient id="lkRiverBg" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#1E3A8A" stopOpacity="0.88" />
+                <stop offset="0%" stopColor="#1E3A8A" stopOpacity="0.92" />
                 <stop offset="100%" stopColor="#04091B" stopOpacity="0.99" />
               </linearGradient>
             </defs>
-            {/* Wat Arun-inspired riverside prang silhouettes */}
+            <rect x="0" y="34" width="1440" height="94" fill="url(#lkHorizonGlow)" />
+            {/* Wat Arun-inspired riverside prang silhouettes with moonlit golden rim */}
             <path
               d="M96 130 L124 54 L152 130 Z M156 130 L176 82 L196 130 Z M654 130 L682 68 L710 130 Z M714 130 L734 92 L754 130 Z M1154 130 L1182 48 L1210 130 Z"
-              fill="#0F172A"
-              opacity="0.78"
+              fill="url(#lkPrangGrad)"
+              stroke="#FDE68A"
+              strokeOpacity="0.58"
+              strokeWidth="1.5"
             />
             <rect x="0" y="126" width="1440" height="54" fill="url(#lkRiverBg)" />
+            <line x1="0" y1="126.5" x2="1440" y2="126.5" stroke="#FDE68A" strokeOpacity="0.42" strokeWidth="1.2" />
             <path
               d="M980 142 H1180 M1010 154 H1150 M1040 166 H1120 M560 150 H710"
               stroke="#FDE68A"
-              strokeOpacity="0.48"
+              strokeOpacity="0.52"
               strokeWidth="2.5"
               strokeLinecap="round"
             />
