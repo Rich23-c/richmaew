@@ -4,7 +4,7 @@ import { Minus, Pause, Play, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { audioAsmr } from "@/lib/audioAsmr";
-import type { EditorialThemeId } from "@/lib/themeManager";
+import type { FestivalThemeConfig } from "@/lib/themeManager";
 
 export type BeadSizePreset = "midi" | "mini";
 
@@ -20,7 +20,7 @@ interface IroningTimerModalProps {
   completed: boolean;
   onToggleRun: () => void;
   onReset: () => void;
-  themeId: EditorialThemeId;
+  theme: FestivalThemeConfig;
 }
 
 function clamp01(v: number): number {
@@ -35,10 +35,10 @@ function clamp01(v: number): number {
  */
 function MeltingBeadsGridSvg({
   progress,
-  themeId,
+  theme,
 }: {
   progress: number;
-  themeId: EditorialThemeId;
+  theme: FestivalThemeConfig;
 }) {
   const p = clamp01(progress);
   const p1 = clamp01(p / 0.3);
@@ -51,39 +51,19 @@ function MeltingBeadsGridSvg({
   const holeRadius = 4.6 - p1 * 0.4 - p2 * 2.4 - p3 * 1.38; // 4.6 -> 0.42 (nearly closed)
 
   const centers = [24, 50, 76];
+  const palette = theme.beads;
 
-  // Minimalist Editorial bead tones per active theme
+  // Dynamic 3x3 bead palette driven by any of the 42 active themes
   const getCellFill = (row: number, col: number): string => {
     const isCenter = row === 1 && col === 1;
     const isCorner = (row === 0 || row === 2) && (col === 0 || col === 2);
-
-    if (themeId === "christmas") {
-      if (isCenter) return "#C92A2A";
-      if (isCorner) return "#1B5E3C";
-      return "#E5E7EB";
-    }
-    if (themeId === "newyear") {
-      if (isCenter) return "#D4AF37";
-      if (isCorner) return "#E5E5E5";
-      return "#52525B";
-    }
-    if (themeId === "minimal-dark") {
-      if (isCenter) return "#F5F5F5";
-      if (isCorner) return "#71717A";
-      return "#A1A1AA";
-    }
-    // minimal-light
-    if (isCenter) return "#111111";
-    if (isCorner) return "#52525B";
-    return "#D4D4D8";
+    if (isCenter) return theme.accent;
+    if (isCorner) return palette[0] || theme.secondaryAccent;
+    return palette[(row + col) % palette.length] || theme.secondaryAccent;
   };
 
-  const holeBg =
-    themeId === "minimal-dark" || themeId === "newyear" ? "#121214" : "#F7F7F7";
-  const beadStroke =
-    themeId === "minimal-dark" || themeId === "newyear"
-      ? "rgba(255,255,255,0.22)"
-      : "rgba(17,17,17,0.18)";
+  const holeBg = theme.isDark ? "#121318" : "#F8FAFC";
+  const beadStroke = theme.isDark ? "rgba(255,255,255,0.24)" : "rgba(17,17,17,0.18)";
 
   return (
     <svg viewBox="0 0 100 100" className="h-[104px] w-[104px]" aria-hidden="true">
@@ -107,7 +87,7 @@ function MeltingBeadsGridSvg({
           width="78"
           height="78"
           rx="9"
-          fill={themeId === "minimal-dark" || themeId === "newyear" ? "#27272A" : "#E4E4E7"}
+          fill={theme.isDark ? "#27272A" : "#E4E4E7"}
           opacity={p3 * 0.92}
         />
       )}
@@ -165,9 +145,9 @@ function MeltingBeadsGridSvg({
           height="78"
           rx="9"
           fill="none"
-          stroke={themeId === "newyear" ? "#D4AF37" : themeId === "christmas" ? "#C92A2A" : beadStroke}
-          strokeOpacity={p3 * 0.55}
-          strokeWidth="1.2"
+          stroke={theme.accent}
+          strokeOpacity={p3 * 0.65}
+          strokeWidth="1.3"
         />
       )}
     </svg>
@@ -186,7 +166,7 @@ export default function IroningTimerModal({
   completed,
   onToggleRun,
   onReset,
-  themeId,
+  theme,
 }: IroningTimerModalProps) {
   const [mounted, setMounted] = useState(false);
 
@@ -329,7 +309,7 @@ export default function IroningTimerModal({
 
           {/* Center Stack: 3x3 Melting Beads + Tabular Countdown */}
           <div className="relative flex flex-col items-center justify-center text-center">
-            <MeltingBeadsGridSvg progress={progress} themeId={themeId} />
+            <MeltingBeadsGridSvg progress={progress} theme={theme} />
             <div className="mt-1 flex items-baseline gap-1">
               <span className="font-mono-code text-3xl font-bold tracking-tight text-[var(--text-primary)] tabular-nums">
                 {String(displaySeconds).padStart(2, "0")}

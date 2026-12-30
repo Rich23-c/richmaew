@@ -503,7 +503,7 @@ export default function TutorialCarouselRing() {
                     ? "0 20px 48px -20px rgba(0,0,0,0.28), 0 0 0 3px var(--accent-ring)"
                     : undefined,
                 }}
-                className={`absolute flex h-[345px] w-[285px] cursor-pointer flex-col justify-between rounded-2xl border bg-[var(--bg-page)] p-5 transition-colors duration-300 sm:h-[375px] sm:w-[340px] sm:p-6 ${
+                className={`absolute flex h-[345px] w-[285px] cursor-pointer flex-col justify-between rounded-2xl border bg-[var(--bg-card-solid)] p-5 transition-colors duration-300 sm:h-[375px] sm:w-[340px] sm:p-6 ${
                   isCenterActive
                     ? "border-[var(--accent-primary)]"
                     : "border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
@@ -703,7 +703,7 @@ export default function TutorialCarouselRing() {
             </div>
 
             {/* Right: Detailed Editorial Guide + Tip + Warning */}
-            <div className="flex w-full flex-col justify-between overflow-y-auto bg-[var(--bg-page)] p-6 sm:p-8 lg:w-[460px]">
+            <div className="flex w-full flex-col justify-between overflow-y-auto bg-[var(--bg-card-solid)] p-6 sm:p-8 lg:w-[460px]">
               <div>
                 <span className="inline-block rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 font-mono-code text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                   STEP 0{current.step} / 0{total}

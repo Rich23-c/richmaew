@@ -1,18 +1,13 @@
 "use client";
 
-import { Check, Timer, VolumeX } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ChevronUp, Timer, VolumeX } from "lucide-react";
 import { audioAsmr } from "@/lib/audioAsmr";
-import {
-  EDITORIAL_THEME_ORDER,
-  EDITORIAL_THEMES,
-  getEditorialTheme,
-  type EditorialThemeId,
-} from "@/lib/themeManager";
+import type { FestivalThemeConfig, ThemeSelection } from "@/lib/themeManager";
 
 interface FloatingControlBarProps {
-  themeId: EditorialThemeId;
-  onChangeTheme: (id: EditorialThemeId) => void;
+  activeTheme: FestivalThemeConfig;
+  selection: ThemeSelection;
+  onOpenThemePicker: () => void;
   asmrEnabled: boolean;
   onToggleAsmr: () => void;
   onOpenTimer: () => void;
@@ -21,125 +16,41 @@ interface FloatingControlBarProps {
 }
 
 export default function FloatingControlBar({
-  themeId,
-  onChangeTheme,
+  activeTheme,
+  selection,
+  onOpenThemePicker,
   asmrEnabled,
   onToggleAsmr,
   onOpenTimer,
   timerRunning,
   timerRemainingSec,
 }: FloatingControlBarProps) {
-  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!themeMenuOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setThemeMenuOpen(false);
-    };
-    const onPointerDown = (e: PointerEvent) => {
-      const target = e.target as Node | null;
-      if (containerRef.current && target && !containerRef.current.contains(target)) {
-        setThemeMenuOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [themeMenuOpen]);
-
-  const activeTheme = getEditorialTheme(themeId);
-
   return (
     <div
-      ref={containerRef}
       data-no-shockwave="true"
       className="fixed right-3 bottom-3 z-40 flex flex-col items-end sm:right-5 sm:bottom-5"
     >
-      {/* Minimalist Theme Popover */}
-      {themeMenuOpen && (
-        <div
-          role="dialog"
-          aria-label="เลือกธีมสีหน้าเว็บ"
-          className="editorial-pill-surface mb-2.5 w-[236px] overflow-hidden rounded-2xl p-2 shadow-2xl"
-        >
-          <p className="px-2.5 pt-1 pb-2 font-mono-code text-[10px] font-semibold tracking-[0.16em] uppercase text-[var(--text-muted)]">
-            APPEARANCE
-          </p>
-          <div className="space-y-1">
-            {EDITORIAL_THEME_ORDER.map((id) => {
-              const cfg = EDITORIAL_THEMES[id];
-              const isSelected = id === themeId;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  data-theme-option={id}
-                  onClick={() => {
-                    audioAsmr.playPlasticClick(0.85);
-                    onChangeTheme(id);
-                  }}
-                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition ${
-                    isSelected
-                      ? "bg-[var(--accent-primary)] font-semibold text-[var(--accent-contrast)]"
-                      : "text-[var(--text-primary)] hover:bg-[var(--bg-card)]"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <span className="flex -space-x-1">
-                      {cfg.swatches.map((hex, i) => (
-                        <span
-                          key={i}
-                          style={{ backgroundColor: hex }}
-                          className="h-3 w-3 rounded-full border border-[var(--border-strong)]"
-                        />
-                      ))}
-                    </span>
-                    <span>
-                      <span className="block leading-tight">{cfg.label}</span>
-                      <span
-                        className={`block text-[10px] ${
-                          isSelected
-                            ? "text-[var(--accent-contrast)]"
-                            : "text-[var(--text-muted)]"
-                        }`}
-                      >
-                        {cfg.labelTh}
-                      </span>
-                    </span>
-                  </span>
-                  {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Apple-Style Minimalist Floating Capsule Pill Bar */}
+      {/* Minimalist Floating Capsule Pill Bar: Festival Theme Picker + ASMR + Ironing Timer */}
       <div className="editorial-pill-surface inline-flex items-center gap-1 rounded-full p-1.5 shadow-xl">
-        {/* 1. Theme Switcher Pill */}
+        {/* 1. Festival Theme Picker Modal Trigger */}
         <button
           type="button"
           data-theme-switcher-btn="true"
           onClick={() => {
             audioAsmr.playPlasticClick(0.75);
-            setThemeMenuOpen((v) => !v);
+            onOpenThemePicker();
           }}
-          aria-expanded={themeMenuOpen}
-          aria-label="สลับธีมสี"
-          className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-3 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card)]"
+          aria-label="เปิดหน้าต่างเลือกธีมเทศกาล"
+          className="inline-flex h-9 max-w-[175px] cursor-pointer items-center gap-2 rounded-full px-3 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-card)] sm:max-w-[215px]"
         >
           <span
-            style={{ backgroundColor: activeTheme.accentHex }}
-            className="h-2.5 w-2.5 rounded-full border border-[var(--border-strong)]"
+            style={{ backgroundColor: activeTheme.accent }}
+            className="h-2.5 w-2.5 shrink-0 rounded-full border border-[var(--border-strong)]"
           />
-          <span className="font-mono-code text-[11px] font-semibold tracking-tight">
-            {activeTheme.shortLabel}
+          <span className="truncate font-semibold">
+            {activeTheme.emoji} {selection === "auto" ? `Auto · ${activeTheme.name}` : activeTheme.name}
           </span>
+          <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
         </button>
 
         <span aria-hidden="true" className="h-4 w-px bg-[var(--border-subtle)]" />

@@ -1,77 +1,43 @@
 @import "tailwindcss";
 
-/* Minimalist Editorial Theme System (Apple-inspired Monochrome + Subtle Festive Accents) */
+/* Default Base Themes (Pastel Craft & Cozy Dark) — overridden dynamically for all 40 Festivals via themeManager.ts */
 :root,
-[data-theme="minimal-light"] {
-  --bg-page: #ffffff;
-  --bg-card: #f7f7f7;
-  --bg-surface: rgba(255, 255, 255, 0.78);
-  --bg-surface-strong: rgba(255, 255, 255, 0.92);
-  --text-primary: #111111;
-  --text-muted: #525252;
-  --border-subtle: rgba(17, 17, 17, 0.1);
-  --border-strong: rgba(17, 17, 17, 0.24);
-  --accent-primary: #111111;
-  --accent-secondary: #525252;
-  --accent-contrast: #ffffff;
-  --accent-soft: rgba(17, 17, 17, 0.05);
-  --accent-border: rgba(17, 17, 17, 0.18);
-  --accent-ring: rgba(17, 17, 17, 0.12);
-  --stage-glow: rgba(17, 17, 17, 0.07);
+[data-theme="pastel-craft"] {
+  --bg-page: #fff9f2;
+  --bg-card: #fffdf9;
+  --bg-card-solid: #ffffff;
+  --bg-surface: rgba(255, 255, 255, 0.84);
+  --bg-surface-strong: rgba(255, 255, 255, 0.95);
+  --text-primary: #111827;
+  --text-muted: #4b5563;
+  --border-subtle: rgba(255, 138, 128, 0.22);
+  --border-strong: rgba(255, 138, 128, 0.44);
+  --accent-primary: #ff8a80;
+  --accent-secondary: #7ce0c3;
+  --accent-contrast: #0f172a;
+  --accent-soft: rgba(255, 138, 128, 0.12);
+  --accent-border: rgba(255, 138, 128, 0.36);
+  --accent-ring: rgba(255, 138, 128, 0.24);
+  --stage-glow: rgba(124, 224, 195, 0.2);
 }
 
-[data-theme="minimal-dark"] {
-  --bg-page: #0a0a0a;
-  --bg-card: #161616;
-  --bg-surface: rgba(22, 22, 22, 0.78);
-  --bg-surface-strong: rgba(22, 22, 22, 0.94);
-  --text-primary: #f5f5f5;
-  --text-muted: #a3a3a3;
-  --border-subtle: rgba(255, 255, 255, 0.12);
-  --border-strong: rgba(255, 255, 255, 0.28);
-  --accent-primary: #f5f5f5;
-  --accent-secondary: #a3a3a3;
-  --accent-contrast: #0a0a0a;
-  --accent-soft: rgba(255, 255, 255, 0.07);
-  --accent-border: rgba(255, 255, 255, 0.22);
-  --accent-ring: rgba(255, 255, 255, 0.16);
-  --stage-glow: rgba(255, 255, 255, 0.09);
-}
-
-[data-theme="christmas"] {
-  --bg-page: #ffffff;
-  --bg-card: #f7f7f7;
-  --bg-surface: rgba(255, 255, 255, 0.8);
-  --bg-surface-strong: rgba(255, 255, 255, 0.94);
-  --text-primary: #111111;
-  --text-muted: #525252;
-  --border-subtle: rgba(27, 94, 60, 0.16);
-  --border-strong: rgba(201, 42, 42, 0.36);
-  --accent-primary: #c92a2a;
-  --accent-secondary: #1b5e3c;
-  --accent-contrast: #ffffff;
-  --accent-soft: rgba(201, 42, 42, 0.07);
-  --accent-border: rgba(27, 94, 60, 0.3);
-  --accent-ring: rgba(201, 42, 42, 0.18);
-  --stage-glow: rgba(27, 94, 60, 0.1);
-}
-
-[data-theme="newyear"] {
-  --bg-page: #0c0c0e;
-  --bg-card: #161619;
-  --bg-surface: rgba(22, 22, 25, 0.8);
-  --bg-surface-strong: rgba(22, 22, 25, 0.95);
-  --text-primary: #f5f5f5;
-  --text-muted: #b0b0b8;
-  --border-subtle: rgba(212, 175, 55, 0.22);
-  --border-strong: rgba(212, 175, 55, 0.48);
-  --accent-primary: #d4af37;
-  --accent-secondary: #e5e5e5;
-  --accent-contrast: #0c0c0e;
-  --accent-soft: rgba(212, 175, 55, 0.12);
-  --accent-border: rgba(212, 175, 55, 0.4);
-  --accent-ring: rgba(212, 175, 55, 0.24);
-  --stage-glow: rgba(212, 175, 55, 0.14);
+[data-theme="cozy-dark"] {
+  --bg-page: #111318;
+  --bg-card: #23262d;
+  --bg-card-solid: #1e2128;
+  --bg-surface: rgba(30, 33, 40, 0.82);
+  --bg-surface-strong: rgba(30, 33, 40, 0.94);
+  --text-primary: #f8fafc;
+  --text-muted: #cbd5e1;
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(124, 224, 195, 0.48);
+  --accent-primary: #7ce0c3;
+  --accent-secondary: #ff8a80;
+  --accent-contrast: #0f172a;
+  --accent-soft: rgba(124, 224, 195, 0.16);
+  --accent-border: rgba(124, 224, 195, 0.44);
+  --accent-ring: rgba(124, 224, 195, 0.26);
+  --stage-glow: rgba(124, 224, 195, 0.2);
 }
 
 html,
@@ -84,8 +50,8 @@ body {
   max-width: 100vw;
   transition:
     background-color 0.4s ease,
-    color 0.3s ease,
-    border-color 0.3s ease;
+    color 0.4s ease,
+    border-color 0.4s ease;
 }
 
 h1,
@@ -111,8 +77,8 @@ h4,
   -webkit-backdrop-filter: blur(14px);
   transition:
     background-color 0.4s ease,
-    color 0.3s ease,
-    border-color 0.3s ease;
+    color 0.4s ease,
+    border-color 0.4s ease;
 }
 
 .editorial-pill-surface {
@@ -122,18 +88,18 @@ h4,
   -webkit-backdrop-filter: blur(12px);
   transition:
     background-color 0.4s ease,
-    color 0.3s ease,
-    border-color 0.3s ease;
+    color 0.4s ease,
+    border-color 0.4s ease;
 }
 
 .editorial-modal {
-  background-color: var(--bg-page);
+  background-color: var(--bg-card-solid);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
   transition:
     background-color 0.4s ease,
-    color 0.3s ease,
-    border-color 0.3s ease;
+    color 0.4s ease,
+    border-color 0.4s ease;
 }
 
 @keyframes asmr-wave-bounce {

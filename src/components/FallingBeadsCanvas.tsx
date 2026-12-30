@@ -2,17 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { audioAsmr } from "@/lib/audioAsmr";
-import {
-  getEditorialTheme,
-  hexToRgbTuple,
-  type EditorialThemeId,
-} from "@/lib/themeManager";
+import { buildFestivalBeadSprites } from "@/lib/beadSprites";
+import { hexToRgbTuple, type FestivalThemeConfig } from "@/lib/themeManager";
 
 interface FallingBeadsCanvasProps {
-  themeId: EditorialThemeId;
+  theme: FestivalThemeConfig;
 }
 
 interface BeadParticle {
+  kind: "bead" | "sprite";
   x: number;
   y: number;
   vx: number;
@@ -28,6 +26,7 @@ interface BeadParticle {
   swaySpeed: number;
   swayAmp: number;
   colorIndex: number;
+  spriteIndex: number;
   r: number;
   g: number;
   b: number;
@@ -46,7 +45,7 @@ interface ShockwaveRipple {
 
 const MAX_CANVAS_DIM = 4096;
 const BEAD_HOLE_RATIO = 0.44;
-const BEAD_HEIGHT_RATIO = 1.68; // Authentic 5mm Perler bead cylinder height-to-radius ratio
+const BEAD_HEIGHT_RATIO = 1.68;
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -68,27 +67,45 @@ function mixRgb(
   ];
 }
 
+function releaseSpriteCanvases(list: HTMLCanvasElement[]): void {
+  for (const sp of list) {
+    sp.width = 0;
+    sp.height = 0;
+  }
+}
+
 /**
- * Interactive 60fps HiDPI Falling 3D Photorealistic Perler Beads Canvas
+ * Interactive 60fps HiDPI Falling 3D Photorealistic Perler Beads + Festival Bead Gimmick Sprites
  * - Solid 100% opaque LDPE plastic cylinders (zero X-ray translucency or double-washer artifacts)
- * - True trigonometric 3D cylinder projection (ry = r * |cos(tilt)|, h = 1.68r * |sin(tilt)|)
- * - Pre-cached unit-space cylindrical studio lighting gradients (zero per-frame gradient allocations)
- * - Realistic hollow inner bore with reversed interior lighting + beveled rim catchlights
- * - Aerial-perspective depth blending for far beads + window-level Brush (100px) & Click Shockwave (180px)
+ * - Mixed with tumbling pre-baked 7x7 Perler-bead pixel gimmick sprites for all 40 festivals
+ * - Pre-cached unit-space cylindrical studio lighting gradients (0 per-frame allocations)
+ * - Window-level Mouse/Touch Brush (100px) + Click Shockwave (180px) + ASMR audio feedback
  */
-export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps) {
+export default function FallingBeadsCanvas({ theme }: FallingBeadsCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const themeIdRef = useRef<EditorialThemeId>(themeId);
+  const themeRef = useRef<FestivalThemeConfig>(theme);
   const beadsRef = useRef<BeadParticle[]>([]);
+  const spritesRef = useRef<HTMLCanvasElement[]>([]);
   const onThemeRedrawRef = useRef<(() => void) | null>(null);
 
-  // Update target colors smoothly whenever theme changes (zero canvas teardown)
+  // Smoothly update bead colors & rebuild pre-baked festival pixel sprites on theme change
   useEffect(() => {
-    themeIdRef.current = themeId;
-    const palette = getEditorialTheme(themeId).beadColors.map(hexToRgbTuple);
+    themeRef.current = theme;
+    const palette = theme.beads.map(hexToRgbTuple);
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Release previous offscreen sprites and bake new festival sprites cleanly
+    const prevSprites = spritesRef.current;
+    const nextSprites = buildFestivalBeadSprites(
+      theme.spriteKeys,
+      theme.accent,
+      theme.secondaryAccent,
+      theme.beads
+    );
+    spritesRef.current = nextSprites;
+    releaseSpriteCanvases(prevSprites);
 
     for (const bead of beadsRef.current) {
       const [tr, tg, tb] = palette[bead.colorIndex % palette.length];
@@ -101,10 +118,11 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
         bead.b = tb;
       }
     }
+
     if (prefersReduced) {
       onThemeRedrawRef.current?.();
     }
-  }, [themeId]);
+  }, [theme]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -136,7 +154,6 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
     syncSize();
 
     // Pre-cached unit-space 3D studio lighting gradients (0 per-frame allocations in drawFrame!)
-    // 1. Cylindrical outer LDPE plastic wall shading (key specular streak + curved core shadow + rim bounce)
     const barrelLightGrad = ctx.createLinearGradient(-1, 0, 1, 0);
     barrelLightGrad.addColorStop(0.0, "rgba(0,0,0,0.34)");
     barrelLightGrad.addColorStop(0.16, "rgba(0,0,0,0.08)");
@@ -147,14 +164,12 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
     barrelLightGrad.addColorStop(0.96, "rgba(0,0,0,0.22)");
     barrelLightGrad.addColorStop(1.0, "rgba(255,255,255,0.16)");
 
-    // 2. Reversed interior cylindrical tube shading (deep shadow left wall, soft key bounce right inner wall)
     const innerBoreGrad = ctx.createLinearGradient(-BEAD_HOLE_RATIO, 0, BEAD_HOLE_RATIO, 0);
     innerBoreGrad.addColorStop(0.0, "rgba(0,0,0,0.62)");
     innerBoreGrad.addColorStop(0.45, "rgba(0,0,0,0.42)");
     innerBoreGrad.addColorStop(0.82, "rgba(255,255,255,0.16)");
     innerBoreGrad.addColorStop(1.0, "rgba(0,0,0,0.28)");
 
-    // 3. Directional top bevel face shading (soft overhead studio softbox)
     const topCapGrad = ctx.createLinearGradient(-1, -1, 1, 1);
     topCapGrad.addColorStop(0.0, "rgba(255,255,255,0.34)");
     topCapGrad.addColorStop(0.45, "rgba(255,255,255,0.08)");
@@ -162,28 +177,40 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
 
     const ripples: ShockwaveRipple[] = [];
 
-    const createBead = (randomY: boolean, idx: number): BeadParticle => {
+    const createParticle = (
+      randomY: boolean,
+      idx: number,
+      kind: "bead" | "sprite"
+    ): BeadParticle => {
       const depth = (idx % 3) as 0 | 1 | 2;
-      const palette = getEditorialTheme(themeIdRef.current).beadColors.map(hexToRgbTuple);
+      const palette = themeRef.current.beads.map(hexToRgbTuple);
       const colorIndex = idx;
       const [r, g, b] = palette[colorIndex % palette.length];
 
-      // Realistic miniature Perler bead parallax sizing
       const radius =
-        depth === 0
-          ? 4.4 + Math.random() * 1.4
-          : depth === 1
-            ? 6.4 + Math.random() * 1.8
-            : 8.6 + Math.random() * 2.2;
+        kind === "sprite"
+          ? depth === 0
+            ? 14
+            : depth === 1
+              ? 18
+              : 22
+          : depth === 0
+            ? 4.4 + Math.random() * 1.4
+            : depth === 1
+              ? 6.4 + Math.random() * 1.8
+              : 8.6 + Math.random() * 2.2;
 
       const baseVy =
-        depth === 0
-          ? 0.28 + Math.random() * 0.2
-          : depth === 1
-            ? 0.46 + Math.random() * 0.3
-            : 0.68 + Math.random() * 0.4;
+        kind === "sprite"
+          ? 0.36 + depth * 0.16 + Math.random() * 0.18
+          : depth === 0
+            ? 0.28 + Math.random() * 0.2
+            : depth === 1
+              ? 0.46 + Math.random() * 0.3
+              : 0.68 + Math.random() * 0.4;
 
       return {
+        kind,
         x: Math.random() * width,
         y: randomY ? Math.random() * height : -radius * 3 - Math.random() * 60,
         vx: (Math.random() - 0.5) * 0.16,
@@ -192,13 +219,14 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
         radius,
         depth,
         rot: Math.random() * Math.PI * 2,
-        rotVel: (Math.random() - 0.5) * 0.014,
+        rotVel: (Math.random() - 0.5) * (kind === "sprite" ? 0.01 : 0.014),
         tilt: 0.35 + Math.random() * (Math.PI - 0.7),
         tiltVel: (Math.random() - 0.5) * 0.016,
         swayPhase: Math.random() * Math.PI * 2,
         swaySpeed: 0.008 + Math.random() * 0.011,
-        swayAmp: 0.14 + depth * 0.07,
+        swayAmp: kind === "sprite" ? 0.22 + depth * 0.08 : 0.14 + depth * 0.07,
         colorIndex,
+        spriteIndex: idx,
         r,
         g,
         b,
@@ -208,18 +236,22 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       };
     };
 
-    const targetBeadCount = () => (width < 768 ? 22 : 52);
+    const targetCounts = () =>
+      width < 768 ? { beads: 18, sprites: 5 } : { beads: 42, sprites: 10 };
 
-    const seedBeads = () => {
-      const count = targetBeadCount();
+    const seedParticles = () => {
+      const { beads, sprites } = targetCounts();
       const next: BeadParticle[] = [];
-      for (let i = 0; i < count; i++) {
-        next.push(createBead(true, i));
+      for (let i = 0; i < beads; i++) {
+        next.push(createParticle(true, i, "bead"));
+      }
+      for (let i = 0; i < sprites; i++) {
+        next.push(createParticle(true, i, "sprite"));
       }
       next.sort((a, b) => a.depth - b.depth);
       beadsRef.current = next;
     };
-    seedBeads();
+    seedParticles();
 
     // Pointer brush velocity tracking
     let lastPointerX = -9999;
@@ -316,7 +348,7 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
         y: cy,
         radius: 8,
         maxRadius: shockRadius,
-        alpha: 0.9,
+        alpha: 0.85,
       });
 
       let affected = 0;
@@ -356,15 +388,12 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       const cosT = Math.abs(Math.cos(bead.tilt));
       const sinT = Math.abs(Math.sin(bead.tilt));
 
-      // Authentic 3D orthographic cylinder projection:
-      // ry = projected ellipse minor axis, h = projected cylinder barrel height
       const ry = Math.max(0.03, cosT);
       const h = BEAD_HEIGHT_RATIO * sinT;
       const topY = -h * 0.5;
       const botY = h * 0.5;
       const ryIn = BEAD_HOLE_RATIO * ry;
 
-      // Aerial-perspective depth blending (keeps every bead 100% solid opaque — ZERO X-ray ghosting!)
       const depthFade = bead.depth === 0 ? 0.34 : bead.depth === 1 ? 0.14 : 0;
       const [mr, mg, mb] = mixRgb([bead.r, bead.g, bead.b], pageBgRgb, depthFade);
       const baseFill = `rgb(${clampByte(mr)}, ${clampByte(mg)}, ${clampByte(mb)})`;
@@ -375,15 +404,13 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       ctx.scale(r, r);
       ctx.globalAlpha = 1;
 
-      // 1. Solid 100% Opaque 3D Cylinder Outer Barrel Wall (with glossy LDPE studio lighting)
+      // 1. Solid 100% Opaque 3D Cylinder Outer Barrel Wall
       if (h > 0.04) {
         ctx.beginPath();
         ctx.moveTo(-1, topY);
         ctx.lineTo(-1, botY);
-        // Bottom cap outer arc (PI -> PI/2 -> 0 = lower belly in Canvas +Y down)
         ctx.ellipse(0, botY, 1, ry, 0, Math.PI, 0, true);
         ctx.lineTo(1, topY);
-        // Top cap front lip arc (0 -> PI/2 -> PI = front lower lip of top cap)
         ctx.ellipse(0, topY, 1, ry, 0, 0, Math.PI, false);
         ctx.closePath();
 
@@ -392,20 +419,18 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
         ctx.fillStyle = barrelLightGrad;
         ctx.fill();
 
-        // Subtle crisp outer barrel rim contour
         ctx.strokeStyle = isDarkTheme ? "rgba(255,255,255,0.16)" : "rgba(17,17,17,0.16)";
         ctx.lineWidth = 0.055;
         ctx.stroke();
       }
 
-      // 2. True Deep Hollow Inner Bore Tube (clipped to top aperture; open pass-through stays transparent)
+      // 2. True Deep Hollow Inner Bore Tube
       if (ry > 0.06 && h > 0.04) {
         ctx.save();
         ctx.beginPath();
         ctx.ellipse(0, topY, BEAD_HOLE_RATIO, ryIn, 0, 0, Math.PI * 2);
         ctx.clip();
 
-        // Interior wall = top aperture minus bottom exit hole (shows real curved inner plastic tube)
         ctx.beginPath();
         ctx.rect(-1.2, topY - 1.2, 2.4, h + 2.4);
         ctx.ellipse(0, botY, BEAD_HOLE_RATIO, ryIn, 0, 0, Math.PI * 2, true);
@@ -417,7 +442,7 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
         ctx.restore();
       }
 
-      // 3. Solid 100% Opaque Beveled Top Face (evenodd hollow ring + directional softbox shading)
+      // 3. Solid 100% Opaque Beveled Top Face
       if (ry > 0.05) {
         ctx.beginPath();
         ctx.ellipse(0, topY, 1, ry, 0, 0, Math.PI * 2);
@@ -428,14 +453,12 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
         ctx.fillStyle = topCapGrad;
         ctx.fill("evenodd");
 
-        // Crisp subtle top bevel contour
         ctx.beginPath();
         ctx.ellipse(0, topY, 1, ry, 0, 0, Math.PI * 2);
         ctx.strokeStyle = isDarkTheme ? "rgba(255,255,255,0.22)" : "rgba(17,17,17,0.18)";
         ctx.lineWidth = 0.055;
         ctx.stroke();
 
-        // Specular bevel highlight arc on top-left outer lip
         ctx.beginPath();
         ctx.ellipse(0, topY, 0.89, ry * 0.89, 0, Math.PI * 1.05, Math.PI * 1.72);
         ctx.strokeStyle = isDarkTheme ? "rgba(255,255,255,0.44)" : "rgba(255,255,255,0.72)";
@@ -443,7 +466,6 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
         ctx.lineCap = "round";
         ctx.stroke();
 
-        // Inner hole lip crisp rim + subtle bottom-right plastic catchlight
         ctx.beginPath();
         ctx.ellipse(0, topY, BEAD_HOLE_RATIO, ryIn, 0, 0, Math.PI * 2);
         ctx.strokeStyle = isDarkTheme ? "rgba(0,0,0,0.48)" : "rgba(17,17,17,0.26)";
@@ -461,10 +483,22 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       ctx.restore();
     };
 
+    const drawFestivalSprite = (bead: BeadParticle, spriteCanvas: HTMLCanvasElement) => {
+      const drawSize = bead.radius * 2;
+      ctx.save();
+      ctx.translate(bead.x, bead.y);
+      ctx.rotate(bead.rot * 0.45);
+      ctx.globalAlpha = bead.depth === 0 ? 0.58 : bead.depth === 1 ? 0.8 : 0.95;
+      ctx.drawImage(spriteCanvas, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+      ctx.restore();
+    };
+
     const drawFrame = (dt: number) => {
       ctx.clearRect(0, 0, width, height);
-      const activeCfg = getEditorialTheme(themeIdRef.current);
-      const pageBgRgb = hexToRgbTuple(activeCfg.pageBg);
+      const activeCfg = themeRef.current;
+      const pageBgRgb = hexToRgbTuple(activeCfg.bg);
+      const [ar, ag, ab] = hexToRgbTuple(activeCfg.accent);
+      const rippleStroke = `rgba(${ar}, ${ag}, ${ab}, 0.45)`;
 
       // 1. Minimalist click shockwave ripples
       for (let i = ripples.length - 1; i >= 0; i--) {
@@ -478,15 +512,17 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
         ctx.save();
         ctx.beginPath();
         ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = activeCfg.rippleColor;
+        ctx.strokeStyle = rippleStroke;
         ctx.globalAlpha = rp.alpha;
-        ctx.lineWidth = 1.1;
+        ctx.lineWidth = 1.25;
         ctx.stroke();
         ctx.restore();
       }
 
-      // 2. Update physics & smooth theme color transitions + draw 3D beads
+      // 2. Update physics & smooth theme color transitions + draw 3D beads & festival bead sprites
       const colorLerp = Math.min(1, 0.085 * dt);
+      const activeSprites = spritesRef.current;
+
       for (const bead of beadsRef.current) {
         bead.r += (bead.tr - bead.r) * colorLerp;
         bead.g += (bead.tg - bead.g) * colorLerp;
@@ -528,7 +564,11 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
           else if (bead.x > width + pad) bead.x = -pad;
         }
 
-        drawBead(bead, activeCfg.isDark, pageBgRgb);
+        if (bead.kind === "sprite" && activeSprites.length > 0) {
+          drawFestivalSprite(bead, activeSprites[bead.spriteIndex % activeSprites.length]);
+        } else if (bead.kind === "bead") {
+          drawBead(bead, activeCfg.isDark, pageBgRgb);
+        }
       }
     };
 
@@ -583,9 +623,9 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
           rp.y *= sy;
         }
       }
-      const desired = targetBeadCount();
-      if (Math.abs(beadsRef.current.length - desired) > 6) {
-        seedBeads();
+      const { beads, sprites } = targetCounts();
+      if (Math.abs(beadsRef.current.length - (beads + sprites)) > 6) {
+        seedParticles();
       }
       if (reducedMotion) drawFrame(0);
     };
@@ -615,6 +655,8 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
     return () => {
       onThemeRedrawRef.current = null;
       stopLoop();
+      releaseSpriteCanvases(spritesRef.current);
+      spritesRef.current = [];
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("resize", onResize);

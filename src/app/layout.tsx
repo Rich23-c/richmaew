@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     "คู่มือสอนทำเม็ดบีดรีดร้อน (Iron-on Perler / Hama Beads) ทั้ง 6 ขั้นตอนแบบการ์ดโค้ง 3 มิติ พร้อมโมเดล 3D โดย RICH SHOP",
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var v={"minimal-light":1,"minimal-dark":1,"christmas":1,"newyear":1};var q=new URLSearchParams(window.location.search).get("theme");var s=window.localStorage.getItem("richshop_editorial_theme_v1");var t=(q&&Object.prototype.hasOwnProperty.call(v,q))?q:(s&&Object.prototype.hasOwnProperty.call(v,s))?s:"minimal-light";document.documentElement.setAttribute("data-theme",t);}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var s=window.localStorage.getItem("richshop_festival_theme_v2");if(s==="cozy-dark"){document.documentElement.setAttribute("data-theme","cozy-dark");}}catch(e){}})();`;
 
 export default async function RootLayout({
   children,
@@ -62,7 +62,7 @@ export default async function RootLayout({
   return (
     <html
       lang="th"
-      data-theme="minimal-light"
+      data-theme="pastel-craft"
       suppressHydrationWarning
       className={`${ibmPlexSansThai.variable} ${notoSansThai.variable} ${prompt.variable} ${kanit.variable} ${jetbrainsMono.variable}`}
     >

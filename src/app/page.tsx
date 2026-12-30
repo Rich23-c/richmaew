@@ -1,16 +1,20 @@
 "use client";
 
+import { Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import FallingBeadsCanvas from "@/components/FallingBeadsCanvas";
 import FloatingControlBar from "@/components/FloatingControlBar";
 import IroningTimerModal, { type BeadSizePreset } from "@/components/IroningTimerModal";
+import ThemePickerModal from "@/components/ThemePickerModal";
 import TutorialCarouselRing from "@/components/TutorialCarouselRing";
 import { audioAsmr } from "@/lib/audioAsmr";
 import {
-  applyThemeToDocument,
-  getEditorialTheme,
-  loadSavedTheme,
-  type EditorialThemeId,
+  applyFestivalThemeToDocument,
+  BASE_THEMES,
+  loadSavedThemeSelection,
+  resolveActiveTheme,
+  type FestivalThemeConfig,
+  type ThemeSelection,
 } from "@/lib/themeManager";
 
 const PRESET_SECONDS: Record<BeadSizePreset, number> = {
@@ -19,8 +23,11 @@ const PRESET_SECONDS: Record<BeadSizePreset, number> = {
 };
 
 export default function HomePage() {
-  // 1. Minimalist Editorial Theme State (SSR-safe default -> restores localStorage on mount)
-  const [themeId, setThemeId] = useState<EditorialThemeId>("minimal-light");
+  // 1. Year-Round 40-Festival Theme State (SSR-safe Pastel Craft initial -> resolves date/localStorage on mount)
+  const [selection, setSelection] = useState<ThemeSelection>("auto");
+  const [activeTheme, setActiveTheme] = useState<FestivalThemeConfig>(BASE_THEMES[0]);
+  const [autoDetectedFestival, setAutoDetectedFestival] = useState<FestivalThemeConfig | null>(null);
+  const [themePickerOpen, setThemePickerOpen] = useState(false);
 
   // 2. Web Audio ASMR State (always muted by default)
   const [asmrEnabled, setAsmrEnabled] = useState(false);
@@ -35,16 +42,22 @@ export default function HomePage() {
 
   const endTimestampRef = useRef<number>(0);
 
-  // Restore persisted theme on mount (query preview does not overwrite saved preference)
+  // Restore saved selection (or auto-detect live festival date) on client mount
   useEffect(() => {
-    const { theme, fromQuery } = loadSavedTheme();
-    setThemeId(theme);
-    applyThemeToDocument(theme, !fromQuery);
+    const { selection: savedSel, fromQuery } = loadSavedThemeSelection();
+    const { theme, autoDetectedFestival: detected } = resolveActiveTheme(savedSel, new Date());
+    setSelection(savedSel);
+    setActiveTheme(theme);
+    setAutoDetectedFestival(detected);
+    applyFestivalThemeToDocument(theme, fromQuery ? null : savedSel);
   }, []);
 
-  const handleChangeTheme = useCallback((nextTheme: EditorialThemeId) => {
-    setThemeId(nextTheme);
-    applyThemeToDocument(nextTheme);
+  const handleSelectTheme = useCallback((nextSel: ThemeSelection) => {
+    const { theme, autoDetectedFestival: detected } = resolveActiveTheme(nextSel, new Date());
+    setSelection(nextSel);
+    setActiveTheme(theme);
+    setAutoDetectedFestival(detected);
+    applyFestivalThemeToDocument(theme, nextSel);
   }, []);
 
   const handleToggleAsmr = useCallback(() => {
@@ -97,14 +110,12 @@ export default function HomePage() {
 
   const handleToggleRun = useCallback(() => {
     if (timerRunning) {
-      // Pause
       const left = Math.max(0, endTimestampRef.current - performance.now());
       setRemainingMs(left);
       setTimerRunning(false);
       return;
     }
 
-    // Start (or restart if already finished)
     const startMs = remainingMs <= 0 || timerCompleted ? durationSec * 1000 : remainingMs;
     setTimerCompleted(false);
     setRemainingMs(startMs);
@@ -118,25 +129,25 @@ export default function HomePage() {
     setRemainingMs(durationSec * 1000);
   }, [durationSec]);
 
-  const activeTheme = getEditorialTheme(themeId);
+  const isFestivalMode = activeTheme.category !== "base";
 
   return (
     <div className="relative min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors duration-400">
-      {/* Subtle Editorial Vignette Backdrop (keeps monochrome depth clean & uncluttered) */}
+      {/* Subtle Ambient Vignette Backdrop */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-500"
         style={{
           background: activeTheme.isDark
-            ? "radial-gradient(ellipse 80% 55% at 50% 0%, rgba(255,255,255,0.045) 0%, transparent 72%)"
-            : "radial-gradient(ellipse 80% 55% at 50% 0%, rgba(17,17,17,0.03) 0%, transparent 72%)",
+            ? "radial-gradient(ellipse 80% 55% at 50% 0%, rgba(255,255,255,0.06) 0%, transparent 72%)"
+            : "radial-gradient(ellipse 80% 55% at 50% 0%, var(--stage-glow) 0%, transparent 72%)",
         }}
       />
 
-      {/* Feature 1: Interactive 60fps HiDPI Falling 3D Cylindrical Donut Beads Canvas */}
-      <FallingBeadsCanvas themeId={themeId} />
+      {/* 60fps HiDPI Falling 3D Cylindrical Perler Beads + Festival Pixel Gimmick Sprites */}
+      <FallingBeadsCanvas theme={activeTheme} />
 
-      {/* Minimalist Editorial Sticky Header (1px solid hairline + subtle Glassmorphism) */}
+      {/* Minimalist Sticky Header */}
       <header className="editorial-surface sticky top-0 z-30 h-16 border-x-0 border-t-0 sm:h-[68px]">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-center gap-3 px-4 sm:px-6">
           <a
@@ -158,15 +169,43 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Main Content Layer (z-10 cleanly above falling beads, preserving scroll & 3D carousel ring) */}
+      {/* Cute Festival Welcome Strip Under Logo (shown exclusively in Festival Mode) */}
+      {isFestivalMode && (
+        <div className="relative z-20 mx-auto mt-3 flex max-w-4xl justify-center px-4">
+          <div className="editorial-pill-surface inline-flex max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-full px-4 py-1.5 text-center shadow-sm">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
+              <span aria-hidden="true">{activeTheme.emoji}</span>
+              <span>{activeTheme.name}</span>
+            </span>
+            <span aria-hidden="true" className="hidden h-3 w-px bg-[var(--border-subtle)] sm:inline-block" />
+            <span className="text-xs font-medium text-[var(--text-muted)]">
+              {activeTheme.greeting}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                audioAsmr.playPlasticClick(0.75);
+                setThemePickerOpen(true);
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--accent-primary)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--accent-contrast)] transition hover:opacity-90"
+            >
+              <Sparkles className="h-2.5 w-2.5" />
+              <span>เปลี่ยนธีม</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Layer (z-10 cleanly above falling beads, preserving 6-step 3D carousel ring) */}
       <main className="relative z-10 pb-28">
         <TutorialCarouselRing />
       </main>
 
-      {/* Feature 2 & 3 & 4 Entry: Minimalist Apple-Style Floating Control Bar */}
+      {/* Floating Capsule Control Bar: 40-Festival Picker Trigger + ASMR + Ironing Timer */}
       <FloatingControlBar
-        themeId={themeId}
-        onChangeTheme={handleChangeTheme}
+        activeTheme={activeTheme}
+        selection={selection}
+        onOpenThemePicker={() => setThemePickerOpen(true)}
         asmrEnabled={asmrEnabled}
         onToggleAsmr={handleToggleAsmr}
         onOpenTimer={() => setTimerModalOpen(true)}
@@ -174,7 +213,17 @@ export default function HomePage() {
         timerRemainingSec={Math.ceil(remainingMs / 1000)}
       />
 
-      {/* Feature 4: Minimal Floating Ironing Timer Modal with 3x3 Melting Beads Animation */}
+      {/* 5-Tab Year-Round 40-Festival Theme Picker Modal/Drawer */}
+      <ThemePickerModal
+        open={themePickerOpen}
+        onClose={() => setThemePickerOpen(false)}
+        selection={selection}
+        activeTheme={activeTheme}
+        autoDetectedFestival={autoDetectedFestival}
+        onSelectTheme={handleSelectTheme}
+      />
+
+      {/* Minimal Floating Ironing Timer Modal with 3x3 Melting Beads Animation */}
       <IroningTimerModal
         open={timerModalOpen}
         onClose={() => setTimerModalOpen(false)}
@@ -187,7 +236,7 @@ export default function HomePage() {
         completed={timerCompleted}
         onToggleRun={handleToggleRun}
         onReset={handleResetTimer}
-        themeId={themeId}
+        theme={activeTheme}
       />
     </div>
   );
