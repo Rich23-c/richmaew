@@ -6,6 +6,7 @@ import { audioAsmr } from "@/lib/audioAsmr";
 import {
   EDITORIAL_THEME_ORDER,
   EDITORIAL_THEMES,
+  getEditorialTheme,
   type EditorialThemeId,
 } from "@/lib/themeManager";
 
@@ -50,7 +51,7 @@ export default function FloatingControlBar({
     };
   }, [themeMenuOpen]);
 
-  const activeTheme = EDITORIAL_THEMES[themeId];
+  const activeTheme = getEditorialTheme(themeId);
 
   return (
     <div
@@ -93,7 +94,7 @@ export default function FloatingControlBar({
                         <span
                           key={i}
                           style={{ backgroundColor: hex }}
-                          className="h-3 w-3 rounded-full border border-black/20"
+                          className="h-3 w-3 rounded-full border border-[var(--border-strong)]"
                         />
                       ))}
                     </span>
@@ -101,7 +102,9 @@ export default function FloatingControlBar({
                       <span className="block leading-tight">{cfg.label}</span>
                       <span
                         className={`block text-[10px] ${
-                          isSelected ? "opacity-80" : "text-[var(--text-muted)]"
+                          isSelected
+                            ? "text-[var(--accent-contrast)]"
+                            : "text-[var(--text-muted)]"
                         }`}
                       >
                         {cfg.labelTh}

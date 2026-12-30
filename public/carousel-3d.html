@@ -784,7 +784,10 @@
           title: "Discover",
           short: "Research the problem and understand your goals.",
           color: "#818cf8",
-          icon: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+          icon: [
+            { tag: "circle", cx: "11", cy: "11", r: "7" },
+            { tag: "path", d: "M20 20l-3.5-3.5" }
+          ],
           desc: "We start by listening. Through interviews, research and data review we build a clear picture of your audience, your market and what success looks like for you.",
           duration: "1–2 weeks",
           owner: "Strategy team",
@@ -799,7 +802,11 @@
           title: "Define",
           short: "Turn insights into a focused, measurable scope.",
           color: "#22d3ee",
-          icon: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+          icon: [
+            { tag: "circle", cx: "12", cy: "12", r: "9" },
+            { tag: "circle", cx: "12", cy: "12", r: "5" },
+            { tag: "circle", cx: "12", cy: "12", r: "1.5" }
+          ],
           desc: "Insights become direction. We prioritise opportunities, agree on the scope and set measurable success metrics so everyone knows exactly what we are building and why.",
           duration: "1 week",
           owner: "Product lead",
@@ -814,7 +821,10 @@
           title: "Design",
           short: "Sketch, prototype and shape the experience.",
           color: "#f472b6",
-          icon: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/>',
+          icon: [
+            { tag: "path", d: "M4 20h4L19 9l-4-4L4 16v4z" },
+            { tag: "path", d: "M14 6l4 4" }
+          ],
           desc: "We explore ideas quickly with sketches and wireframes, then refine the strongest direction into a polished, interactive prototype you can click through.",
           duration: "2–3 weeks",
           owner: "Design team",
@@ -829,7 +839,9 @@
           title: "Build",
           short: "Develop the solution with clean, solid code.",
           color: "#fb923c",
-          icon: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
+          icon: [
+            { tag: "path", d: "M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" }
+          ],
           desc: "Engineering brings the design to life in short, iterative sprints. You see working progress regularly and can steer priorities as we go.",
           duration: "4–8 weeks",
           owner: "Engineering team",
@@ -844,7 +856,10 @@
           title: "Test",
           short: "Validate quality, performance and usability.",
           color: "#34d399",
-          icon: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+          icon: [
+            { tag: "circle", cx: "12", cy: "12", r: "9" },
+            { tag: "path", d: "M8 12.5l2.5 2.5L16 9.5" }
+          ],
           desc: "Before anything ships we test it thoroughly — across devices, browsers and real-world scenarios — fixing issues and tuning performance and accessibility.",
           duration: "1–2 weeks",
           owner: "QA team",
@@ -859,7 +874,11 @@
           title: "Launch",
           short: "Ship it, measure results and keep improving.",
           color: "#facc15",
-          icon: '<path d="M12 3c3.5 2 5 5.5 5 9l-2.5 3h-5L7 12c0-3.5 1.5-7 5-9z"/><circle cx="12" cy="10" r="1.6"/><path d="M9.5 15L8 20l4-2 4 2-1.5-5"/>',
+          icon: [
+            { tag: "path", d: "M12 3c3.5 2 5 5.5 5 9l-2.5 3h-5L7 12c0-3.5 1.5-7 5-9z" },
+            { tag: "circle", cx: "12", cy: "10", r: "1.6" },
+            { tag: "path", d: "M9.5 15L8 20l4-2 4 2-1.5-5" }
+          ],
           desc: "We go live with a carefully planned release, monitor everything closely and review the results against the goals we set at the start — then plan the next improvements.",
           duration: "Ongoing",
           owner: "Whole team",
@@ -922,8 +941,23 @@
 
       /* ---------------- Build cards & dots ---------------- */
       var cards = [];
+      var SVG_NS = "http://www.w3.org/2000/svg";
+      function buildSvgIcon(shapes) {
+        var svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        shapes.forEach(function (def) {
+          var el = document.createElementNS(SVG_NS, def.tag);
+          Object.keys(def).forEach(function (k) {
+            if (k !== "tag") el.setAttribute(k, def[k]);
+          });
+          svg.appendChild(el);
+        });
+        return svg;
+      }
+
       var dots = [];
-      var ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+      var ARROW_SHAPES = [{ tag: "path", d: "M5 12h14M13 6l6 6-6 6" }];
 
       STEPS.forEach(function (step, i) {
         var card = document.createElement("button");
@@ -932,18 +966,45 @@
         card.dataset.index = String(i);
         card.style.setProperty("--accent", step.color);
         card.setAttribute("aria-label", "Step " + (i + 1) + ": " + step.title + ". Open details");
-        // Static, developer-defined markup only (no user input) — safe to inject.
-        card.innerHTML =
-          '<span class="card-top">' +
-            '<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + step.icon + "</svg></span>" +
-            '<span class="step-label">Step</span>' +
-          "</span>" +
-          '<span class="num" aria-hidden="true">0' + (i + 1) + "</span>" +
-          '<span class="card-body">' +
-            '<span class="title">' + step.title + "</span>" +
-            '<span class="short">' + step.short + "</span>" +
-          "</span>" +
-          '<span class="cta" aria-hidden="true">View details ' + ARROW + "</span>";
+
+        var top = document.createElement("span");
+        top.className = "card-top";
+        var iconSpan = document.createElement("span");
+        iconSpan.className = "icon";
+        iconSpan.setAttribute("aria-hidden", "true");
+        iconSpan.appendChild(buildSvgIcon(step.icon));
+        var labelSpan = document.createElement("span");
+        labelSpan.className = "step-label";
+        labelSpan.textContent = "Step";
+        top.appendChild(iconSpan);
+        top.appendChild(labelSpan);
+
+        var numSpan = document.createElement("span");
+        numSpan.className = "num";
+        numSpan.setAttribute("aria-hidden", "true");
+        numSpan.textContent = "0" + (i + 1);
+
+        var bodySpan = document.createElement("span");
+        bodySpan.className = "card-body";
+        var titleSpan = document.createElement("span");
+        titleSpan.className = "title";
+        titleSpan.textContent = step.title;
+        var shortSpan = document.createElement("span");
+        shortSpan.className = "short";
+        shortSpan.textContent = step.short;
+        bodySpan.appendChild(titleSpan);
+        bodySpan.appendChild(shortSpan);
+
+        var ctaSpan = document.createElement("span");
+        ctaSpan.className = "cta";
+        ctaSpan.setAttribute("aria-hidden", "true");
+        ctaSpan.appendChild(document.createTextNode("View details "));
+        ctaSpan.appendChild(buildSvgIcon(ARROW_SHAPES));
+
+        card.appendChild(top);
+        card.appendChild(numSpan);
+        card.appendChild(bodySpan);
+        card.appendChild(ctaSpan);
 
         // Keyboard activation (Enter/Space produce click with detail === 0).
         card.addEventListener("click", function (e) {
@@ -1127,9 +1188,10 @@
       function updatePlayButton() {
         playBtn.setAttribute("aria-pressed", playing ? "true" : "false");
         playBtn.setAttribute("aria-label", playing ? "Pause auto-rotation" : "Play auto-rotation");
-        playIcon.innerHTML = playing
-          ? '<path d="M9 6v12M15 6v12"/>'
-          : '<path d="M8 5.5v13l11-6.5z"/>';
+        playIcon.replaceChildren();
+        var p = document.createElementNS(SVG_NS, "path");
+        p.setAttribute("d", playing ? "M9 6v12M15 6v12" : "M8 5.5v13l11-6.5z");
+        playIcon.appendChild(p);
       }
 
       playBtn.addEventListener("click", function () {
@@ -1141,7 +1203,8 @@
       function fillModal(index) {
         var step = STEPS[index];
         panel.style.setProperty("--accent", step.color);
-        document.getElementById("modalIcon").innerHTML = '<svg viewBox="0 0 24 24">' + step.icon + "</svg>";
+        var modalIconEl = document.getElementById("modalIcon");
+        modalIconEl.replaceChildren(buildSvgIcon(step.icon));
         document.getElementById("modalKicker").textContent = "Step 0" + (index + 1) + " of 0" + COUNT;
         document.getElementById("modalTitle").textContent = step.title;
         document.getElementById("modalDesc").textContent = step.desc;

@@ -936,7 +936,7 @@ function buildStepScene(
           clearcoat: isFused ? 0.72 : 0.3,
         });
         const b = new THREE.Mesh(beadGeo, mat);
-        b.position.set((c - half) * spacing, 0.0, (r - half) * spacing);
+        b.position.set((c - half) * spacing, isFused ? 0.0 : -0.032, (r - half) * spacing);
         b.castShadow = true;
         b.receiveShadow = true;
         patternGroup.add(b);
@@ -1316,22 +1316,32 @@ export default function ThreeStepPreview({
       window.addEventListener("pointerup", onPointerUp);
     }
 
+    const MAX_DIM = 1600;
     const ro = new ResizeObserver(() => {
       if (!renderer || !container) return;
-      const w = Math.max(240, container.clientWidth);
-      const h = Math.max(240, container.clientHeight);
+      const w = Math.min(MAX_DIM, Math.max(240, container.clientWidth));
+      const h = Math.min(MAX_DIM, Math.max(240, container.clientHeight));
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     });
     ro.observe(container);
 
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reducedMotion = motionQuery.matches;
+    let isHidden = document.hidden;
+    let contextLost = false;
     let rafId = 0;
     const clock = new THREE.Clock();
+
     const animate = () => {
+      if (isHidden || contextLost) {
+        rafId = 0;
+        return;
+      }
       rafId = window.requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-      if (!isDragging) {
+      const t = reducedMotion ? 0 : clock.getElapsedTime();
+      if (!isDragging && !reducedMotion) {
         rotY += 0.003;
       }
       built.group.rotation.y = rotY;
@@ -1344,11 +1354,41 @@ export default function ThreeStepPreview({
 
       renderer?.render(scene, camera);
     };
-    animate();
+
+    const onVisibility = () => {
+      isHidden = document.hidden;
+      if (isHidden && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!isHidden && !contextLost && !rafId) {
+        animate();
+      }
+    };
+
+    const onMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+    };
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    document.addEventListener("visibilitychange", onVisibility);
+    motionQuery.addEventListener("change", onMotionChange);
+    if (!isHidden) animate();
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       ro.disconnect();
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      document.removeEventListener("visibilitychange", onVisibility);
+      motionQuery.removeEventListener("change", onMotionChange);
       if (interactive) {
         canvas.removeEventListener("pointerdown", onPointerDown);
         window.removeEventListener("pointermove", onPointerMove);
@@ -1360,6 +1400,7 @@ export default function ThreeStepPreview({
       envRT.dispose();
       roomEnv.dispose();
       pmrem.dispose();
+      renderer?.forceContextLoss();
       renderer?.dispose();
     };
   }, [visualType, accentHex, interactive]);

@@ -8,7 +8,7 @@ import TutorialCarouselRing from "@/components/TutorialCarouselRing";
 import { audioAsmr } from "@/lib/audioAsmr";
 import {
   applyThemeToDocument,
-  EDITORIAL_THEMES,
+  getEditorialTheme,
   loadSavedTheme,
   type EditorialThemeId,
 } from "@/lib/themeManager";
@@ -35,11 +35,11 @@ export default function HomePage() {
 
   const endTimestampRef = useRef<number>(0);
 
-  // Restore persisted theme on mount
+  // Restore persisted theme on mount (query preview does not overwrite saved preference)
   useEffect(() => {
-    const saved = loadSavedTheme();
-    setThemeId(saved);
-    applyThemeToDocument(saved);
+    const { theme, fromQuery } = loadSavedTheme();
+    setThemeId(theme);
+    applyThemeToDocument(theme, !fromQuery);
   }, []);
 
   const handleChangeTheme = useCallback((nextTheme: EditorialThemeId) => {
@@ -87,14 +87,12 @@ export default function HomePage() {
   const handleAdjustDuration = useCallback(
     (delta: number) => {
       if (timerRunning) return;
-      setDurationSec((prev) => {
-        const next = Math.max(3, Math.min(60, prev + delta));
-        setRemainingMs(next * 1000);
-        setTimerCompleted(false);
-        return next;
-      });
+      const next = Math.max(3, Math.min(60, durationSec + delta));
+      setDurationSec(next);
+      setRemainingMs(next * 1000);
+      setTimerCompleted(false);
     },
-    [timerRunning]
+    [timerRunning, durationSec]
   );
 
   const handleToggleRun = useCallback(() => {
@@ -120,7 +118,7 @@ export default function HomePage() {
     setRemainingMs(durationSec * 1000);
   }, [durationSec]);
 
-  const activeTheme = EDITORIAL_THEMES[themeId];
+  const activeTheme = getEditorialTheme(themeId);
 
   return (
     <div className="relative min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors duration-400">
@@ -162,7 +160,7 @@ export default function HomePage() {
 
       {/* Main Content Layer (z-10 cleanly above falling beads, preserving scroll & 3D carousel ring) */}
       <main className="relative z-10 pb-28">
-        <TutorialCarouselRing isDarkSky={activeTheme.isDark} />
+        <TutorialCarouselRing />
       </main>
 
       {/* Feature 2 & 3 & 4 Entry: Minimalist Apple-Style Floating Control Bar */}

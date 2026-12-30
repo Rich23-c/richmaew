@@ -45,9 +45,9 @@ function MeltingBeadsGridSvg({
   const p2 = clamp01((p - 0.3) / 0.4);
   const p3 = clamp01((p - 0.7) / 0.3);
 
-  // Bead size & squircle fusion interpolation
-  const cellHalf = 11 + p1 * 0.4 + p2 * 1.9 + p3 * 1.3; // 11.0 -> 14.6 (touches & overlaps at 26px pitch)
-  const cornerRadius = 11 - p2 * 5.2 - p3 * 3.8; // Circle (11) -> Soft squircle (2.0)
+  // Exact 26px pitch -> max half-width 13.05px (0.05px AA seam only, 100% symmetric 3x3 cells)
+  const cellHalf = 11 + p1 * 0.4 + p2 * 1.15 + p3 * 0.5; // 11.0 -> 13.05
+  const cornerRadius = Math.max(0, 11 - p2 * 5.8 - p3 * 5.2); // Circle (11) -> Flush fused square (0) inside rounded clipPath
   const holeRadius = 4.6 - p1 * 0.4 - p2 * 2.4 - p3 * 1.38; // 4.6 -> 0.42 (nearly closed)
 
   const centers = [24, 50, 76];
@@ -95,18 +95,18 @@ function MeltingBeadsGridSvg({
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
         <clipPath id="ironMeltPlateClip">
-          <rect x="10" y="10" width="80" height="80" rx="10" />
+          <rect x="11" y="11" width="78" height="78" rx="9" />
         </clipPath>
       </defs>
 
       {/* Subtle fused backing sheet appearing during Phase 3 (70%–100%) */}
       {p3 > 0.01 && (
         <rect
-          x="10.5"
-          y="10.5"
-          width="79"
-          height="79"
-          rx="10"
+          x="11"
+          y="11"
+          width="78"
+          height="78"
+          rx="9"
           fill={themeId === "minimal-dark" || themeId === "newyear" ? "#27272A" : "#E4E4E7"}
           opacity={p3 * 0.92}
         />
@@ -124,9 +124,10 @@ function MeltingBeadsGridSvg({
                   y={cy - cellHalf}
                   width={cellHalf * 2}
                   height={cellHalf * 2}
-                  rx={Math.max(1.8, cornerRadius)}
+                  rx={cornerRadius}
                   fill={fill}
                   stroke={beadStroke}
+                  strokeOpacity={Math.max(0, 1 - p3 * 1.1)}
                   strokeWidth={Math.max(0.25, 1.15 - p3 * 0.9)}
                 />
                 {/* Center bore shrinking smoothly until nearly sealed */}
@@ -158,11 +159,11 @@ function MeltingBeadsGridSvg({
       {/* Crisp unified plate outer perimeter highlight at full melt */}
       {p3 > 0.2 && (
         <rect
-          x="10.5"
-          y="10.5"
-          width="79"
-          height="79"
-          rx="10"
+          x="11"
+          y="11"
+          width="78"
+          height="78"
+          rx="9"
           fill="none"
           stroke={themeId === "newyear" ? "#D4AF37" : themeId === "christmas" ? "#C92A2A" : beadStroke}
           strokeOpacity={p3 * 0.55}

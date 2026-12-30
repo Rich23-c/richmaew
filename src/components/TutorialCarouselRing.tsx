@@ -203,11 +203,7 @@ function StepCard3DIllustration({ visualType }: { visualType: StepVisualType }) 
   }
 }
 
-export default function TutorialCarouselRing({
-  isDarkSky = false,
-}: {
-  isDarkSky?: boolean;
-}) {
+export default function TutorialCarouselRing() {
   const total = TUTORIAL_STEPS.length;
   const stepAngle = 360 / total; // 60 deg per step
 
@@ -249,11 +245,16 @@ export default function TutorialCarouselRing({
 
   const current = TUTORIAL_STEPS[activeIndex];
 
-  // Physics / Momentum animation loop with smooth snap
+  // Physics / Momentum animation loop with smooth snap (pauses cleanly when tab is hidden)
   useEffect(() => {
     let rafId = 0;
+    let isHidden = document.hidden;
 
     const tick = () => {
+      if (isHidden) {
+        rafId = 0;
+        return;
+      }
       rafId = window.requestAnimationFrame(tick);
 
       if (!isDraggingRef.current) {
@@ -280,8 +281,22 @@ export default function TutorialCarouselRing({
       setActiveIndex((prev) => (prev === snappedIdx ? prev : snappedIdx));
     };
 
-    tick();
-    return () => window.cancelAnimationFrame(rafId);
+    const onVisibility = () => {
+      isHidden = document.hidden;
+      if (isHidden && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!isHidden && !rafId) {
+        tick();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    if (!isHidden) tick();
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [stepAngle, total]);
 
   const snapToStepIndex = useCallback(
@@ -308,11 +323,12 @@ export default function TutorialCarouselRing({
     snapToStepIndex(curIdx + 1);
   }, [snapToStepIndex, stepAngle, total]);
 
-  // Keyboard navigation + Esc for Fullscreen Modal
+  // Keyboard navigation + Esc for Fullscreen Modal (ignores arrows when an external dialog like Ironing Timer is open)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!modalOpen && document.querySelector('[role="dialog"]')) return;
       if (e.key === "ArrowLeft") {
         e.preventDefault();
         goPrev();

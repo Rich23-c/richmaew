@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { audioAsmr } from "@/lib/audioAsmr";
 import {
-  EDITORIAL_THEMES,
+  getEditorialTheme,
   hexToRgbTuple,
   type EditorialThemeId,
 } from "@/lib/themeManager";
@@ -44,6 +44,12 @@ interface ShockwaveRipple {
   alpha: number;
 }
 
+const MAX_CANVAS_DIM = 4096;
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
 function clampByte(n: number): number {
   return Math.max(0, Math.min(255, Math.round(n)));
 }
@@ -51,24 +57,37 @@ function clampByte(n: number): number {
 /**
  * Interactive 60fps HiDPI Falling 3D Cylindrical Donut Beads Canvas
  * - Fullscreen fixed overlay (pointer-events: none; listens on window so clicks/scrolls are never blocked)
- * - Depth-parallax cylindrical donut beads with hollow bore, inner bore shadow, perspective tilt & specular rim
- * - Mouse/Touch brush (100px radius) + Click shockwave (180px radius + minimal ripple)
- * - Smooth RGB color interpolation on theme switch
+ * - True continuous 3D cylindrical barrel wall + hollow inner bore depth crescent (zero hourglass pinch, 100% transparent center)
+ * - Mouse/Touch brush (100px radius, ignores open modals) + Click shockwave (180px radius + minimal ripple)
+ * - Smooth RGB color interpolation on theme switch (snaps & redraws immediately under prefers-reduced-motion)
  */
 export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const themeIdRef = useRef<EditorialThemeId>(themeId);
   const beadsRef = useRef<BeadParticle[]>([]);
+  const onThemeRedrawRef = useRef<(() => void) | null>(null);
 
   // Update target colors smoothly whenever theme changes (zero canvas teardown)
   useEffect(() => {
     themeIdRef.current = themeId;
-    const palette = EDITORIAL_THEMES[themeId].beadColors.map(hexToRgbTuple);
+    const palette = getEditorialTheme(themeId).beadColors.map(hexToRgbTuple);
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     for (const bead of beadsRef.current) {
       const [tr, tg, tb] = palette[bead.colorIndex % palette.length];
       bead.tr = tr;
       bead.tg = tg;
       bead.tb = tb;
+      if (prefersReduced) {
+        bead.r = tr;
+        bead.g = tg;
+        bead.b = tb;
+      }
+    }
+    if (prefersReduced) {
+      onThemeRedrawRef.current?.();
     }
   }, [themeId]);
 
@@ -82,17 +101,22 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
     let reducedMotion = motionQuery.matches;
     let isHidden = document.hidden;
 
-    let width = window.innerWidth;
-    let height = window.innerHeight;
+    let width = Math.min(window.innerWidth, MAX_CANVAS_DIM);
+    let height = Math.min(window.innerHeight, MAX_CANVAS_DIM);
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const syncSize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = Math.min(window.innerWidth, MAX_CANVAS_DIM);
+      height = Math.min(window.innerHeight, MAX_CANVAS_DIM);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const effectiveDpr = Math.min(
+        dpr,
+        MAX_CANVAS_DIM / Math.max(1, width),
+        MAX_CANVAS_DIM / Math.max(1, height)
+      );
+      canvas.width = Math.floor(width * effectiveDpr);
+      canvas.height = Math.floor(height * effectiveDpr);
+      ctx.setTransform(effectiveDpr, 0, 0, effectiveDpr, 0, 0);
     };
     syncSize();
 
@@ -100,8 +124,8 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
 
     const createBead = (randomY: boolean, idx: number): BeadParticle => {
       const depth = (idx % 3) as 0 | 1 | 2;
-      const palette = EDITORIAL_THEMES[themeIdRef.current].beadColors.map(hexToRgbTuple);
-      const colorIndex = idx % 12;
+      const palette = getEditorialTheme(themeIdRef.current).beadColors.map(hexToRgbTuple);
+      const colorIndex = idx;
       const [r, g, b] = palette[colorIndex % palette.length];
 
       // Depth parallax sizing & weight
@@ -152,7 +176,6 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       for (let i = 0; i < count; i++) {
         next.push(createBead(true, i));
       }
-      // Sort back-to-front by depth for clean parallax overlap
       next.sort((a, b) => a.depth - b.depth);
       beadsRef.current = next;
     };
@@ -164,7 +187,9 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
     let lastPointerTs = 0;
 
     const onPointerMove = (e: PointerEvent) => {
-      if (reducedMotion) return;
+      const target = e.target as HTMLElement | null;
+      if (reducedMotion || target?.closest('[role="dialog"]')) return;
+
       const now = performance.now();
       const px = e.clientX;
       const py = e.clientY;
@@ -177,8 +202,8 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       }
 
       const dtMs = Math.max(8, now - lastPointerTs);
-      const pvx = ((px - lastPointerX) / dtMs) * 16;
-      const pvy = ((py - lastPointerY) / dtMs) * 16;
+      const pvx = clamp(((px - lastPointerX) / dtMs) * 16, -40, 40);
+      const pvy = clamp(((py - lastPointerY) / dtMs) * 16, -40, 40);
       const speed = Math.hypot(pvx, pvy);
 
       lastPointerX = px;
@@ -200,11 +225,26 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
           const nx = dist > 0.01 ? dx / dist : Math.cos(bead.rot);
           const ny = dist > 0.01 ? dy / dist : Math.sin(bead.rot);
 
-          // Push along pointer velocity vector + gentle radial deflection
-          bead.vx += (pvx * 0.24 + nx * Math.min(speed, 14) * 0.16) * falloff * depthFactor;
-          bead.vy += (pvy * 0.22 + ny * Math.min(speed, 14) * 0.14) * falloff * depthFactor;
-          bead.rotVel += (pvx >= 0 ? 1 : -1) * Math.min(speed * 0.014, 0.22) * falloff;
-          bead.tiltVel += Math.min(speed * 0.012, 0.18) * falloff;
+          bead.vx = clamp(
+            bead.vx + (pvx * 0.24 + nx * Math.min(speed, 14) * 0.16) * falloff * depthFactor,
+            -24,
+            24
+          );
+          bead.vy = clamp(
+            bead.vy + (pvy * 0.22 + ny * Math.min(speed, 14) * 0.14) * falloff * depthFactor,
+            -24,
+            24
+          );
+          bead.rotVel = clamp(
+            bead.rotVel + (pvx >= 0 ? 1 : -1) * Math.min(speed * 0.014, 0.22) * falloff,
+            -0.45,
+            0.45
+          );
+          bead.tiltVel = clamp(
+            bead.tiltVel + Math.min(speed * 0.012, 0.18) * falloff,
+            -0.45,
+            0.45
+          );
           hitCount++;
         }
       }
@@ -217,7 +257,6 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
     const onPointerDown = (e: PointerEvent) => {
       if (reducedMotion) return;
       const target = e.target as HTMLElement | null;
-      // Only trigger empty-space shockwave when user is not clicking interactive controls/modals
       if (
         target &&
         target.closest(
@@ -251,10 +290,14 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
           const ny = dist > 0.01 ? dy / dist : Math.sin(bead.rot);
           const impulse = (5.8 + bead.depth * 1.9) * (0.35 + falloff * 0.85);
 
-          bead.vx += nx * impulse;
-          bead.vy += ny * impulse - 1.2 * falloff;
-          bead.rotVel += (nx >= 0 ? 1 : -1) * (0.14 + Math.random() * 0.14) * falloff;
-          bead.tiltVel += (0.12 + Math.random() * 0.12) * falloff;
+          bead.vx = clamp(bead.vx + nx * impulse, -24, 24);
+          bead.vy = clamp(bead.vy + ny * impulse - 1.2 * falloff, -24, 24);
+          bead.rotVel = clamp(
+            bead.rotVel + (nx >= 0 ? 1 : -1) * (0.14 + Math.random() * 0.14) * falloff,
+            -0.45,
+            0.45
+          );
+          bead.tiltVel = clamp(bead.tiltVel + (0.12 + Math.random() * 0.12) * falloff, -0.45, 0.45);
           affected++;
         }
       }
@@ -269,7 +312,6 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       const holeR = r * 0.42;
       const cosTilt = Math.cos(bead.tilt);
       const sinTilt = Math.sin(bead.tilt);
-      // Perspective squash along Y simulating 3D cylindrical bead tumble
       const squash = 0.44 + 0.56 * Math.abs(cosTilt);
       const barrelOffset = r * 0.54 * sinTilt;
 
@@ -280,31 +322,47 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       const darkWall = `rgb(${clampByte(rr * 0.72)}, ${clampByte(gg * 0.72)}, ${clampByte(bb * 0.74)})`;
       const boreShadow = `rgb(${clampByte(rr * 0.48)}, ${clampByte(gg * 0.48)}, ${clampByte(bb * 0.52)})`;
       const mainFace = `rgb(${rr}, ${gg}, ${bb})`;
-      const rimStroke = isDarkTheme ? "rgba(255,255,255,0.22)" : "rgba(17,17,17,0.16)";
-      const highlightStroke = isDarkTheme ? "rgba(255,255,255,0.44)" : "rgba(255,255,255,0.72)";
+      const rimStroke = isDarkTheme ? "rgba(255,255,255,0.24)" : "rgba(17,17,17,0.18)";
+      const highlightStroke = isDarkTheme ? "rgba(255,255,255,0.46)" : "rgba(255,255,255,0.74)";
 
-      const alpha = bead.depth === 0 ? 0.36 : bead.depth === 1 ? 0.64 : 0.88;
+      const alpha = bead.depth === 0 ? 0.42 : bead.depth === 1 ? 0.68 : 0.9;
 
       ctx.save();
       ctx.translate(bead.x, bead.y);
       ctx.rotate(bead.rot);
       ctx.globalAlpha = alpha;
 
-      // 1. Extruded 3D cylinder barrel wall (shifted opposite to viewing face)
+      // 1. Continuous solid 3D cylinder outer barrel wall (connects left/right tangents, zero hourglass pinch)
       if (Math.abs(barrelOffset) > 0.35) {
+        const goDown = barrelOffset > 0;
+        ctx.save();
         ctx.beginPath();
-        ctx.ellipse(0, barrelOffset, r, r * squash, 0, 0, Math.PI * 2);
-        ctx.ellipse(0, barrelOffset, holeR, holeR * squash, 0, 0, Math.PI * 2, true);
+        ctx.moveTo(-r, 0);
+        ctx.lineTo(-r, barrelOffset);
+        ctx.ellipse(0, barrelOffset, r, r * squash, 0, Math.PI, 0, goDown);
+        ctx.lineTo(r, 0);
+        ctx.ellipse(0, 0, r, r * squash, 0, 0, Math.PI, !goDown);
+        ctx.closePath();
         ctx.fillStyle = darkWall;
-        ctx.fill("evenodd");
+        ctx.fill();
+        ctx.restore();
       }
 
-      // 2. Inner bore depth shadow visible through the center hole
-      ctx.beginPath();
-      ctx.ellipse(0, barrelOffset * 0.55, holeR * 1.03, holeR * squash * 1.03, 0, 0, Math.PI * 2);
-      ctx.fillStyle = boreShadow;
-      ctx.globalAlpha = alpha * 0.42;
-      ctx.fill();
+      // 2. True hollow inner bore depth crescent (ONLY FrontHole \ BackHole; center aperture stays 100% transparent!)
+      if (Math.abs(barrelOffset) > 0.35) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, 0, holeR, holeR * squash, 0, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.beginPath();
+        ctx.rect(-r, -r, r * 2, r * 2);
+        ctx.ellipse(0, barrelOffset, holeR, holeR * squash, 0, 0, Math.PI * 2, true);
+        ctx.fillStyle = boreShadow;
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.fill("evenodd");
+        ctx.restore();
+      }
 
       // 3. Main top circular/elliptical donut face (true hollow hole via evenodd)
       ctx.globalAlpha = alpha;
@@ -324,7 +382,7 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       // Inner hole crisp rim shadow
       ctx.beginPath();
       ctx.ellipse(0, 0, holeR, holeR * squash, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = isDarkTheme ? "rgba(0,0,0,0.45)" : "rgba(17,17,17,0.22)";
+      ctx.strokeStyle = isDarkTheme ? "rgba(0,0,0,0.48)" : "rgba(17,17,17,0.22)";
       ctx.lineWidth = 0.85;
       ctx.stroke();
 
@@ -341,7 +399,7 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
 
     const drawFrame = (dt: number) => {
       ctx.clearRect(0, 0, width, height);
-      const activeCfg = EDITORIAL_THEMES[themeIdRef.current];
+      const activeCfg = getEditorialTheme(themeIdRef.current);
 
       // 1. Minimalist click shockwave ripples
       for (let i = ripples.length - 1; i >= 0; i--) {
@@ -365,7 +423,6 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       // 2. Update physics & smooth theme color transitions + draw 3D beads
       const colorLerp = Math.min(1, 0.085 * dt);
       for (const bead of beadsRef.current) {
-        // Smooth color transition on theme switch
         bead.r += (bead.tr - bead.r) * colorLerp;
         bead.g += (bead.tg - bead.g) * colorLerp;
         bead.b += (bead.tb - bead.b) * colorLerp;
@@ -374,20 +431,17 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
           bead.swayPhase += bead.swaySpeed * dt;
           const swayVx = Math.sin(bead.swayPhase) * bead.swayAmp;
 
-          // Air resistance damping back toward natural falling terminal velocity
           bead.vx *= Math.pow(0.962, dt);
           bead.vy += (bead.baseVy - bead.vy) * Math.min(1, 0.032 * dt);
 
           bead.x += (bead.vx + swayVx) * dt;
           bead.y += bead.vy * dt;
 
-          // Rotational inertia damping
           bead.rot += bead.rotVel * dt;
           bead.tilt += bead.tiltVel * dt;
           bead.rotVel *= Math.pow(0.982, dt);
           bead.tiltVel *= Math.pow(0.982, dt);
 
-          // Keep a gentle baseline tumble
           if (Math.abs(bead.rotVel) < 0.008) {
             bead.rotVel += (bead.rotVel >= 0 ? 1 : -1) * 0.0005 * dt;
           }
@@ -395,7 +449,6 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
             bead.tiltVel += (bead.tiltVel >= 0 ? 1 : -1) * 0.0005 * dt;
           }
 
-          // Wrap softly around viewport boundaries
           const pad = bead.radius * 3;
           if (bead.y > height + pad) {
             bead.y = -pad;
@@ -413,6 +466,8 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
         drawBead(bead, activeCfg.isDark);
       }
     };
+
+    onThemeRedrawRef.current = () => drawFrame(0);
 
     let rafId = 0;
     let prevTs = performance.now();
@@ -493,6 +548,7 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
     motionQuery.addEventListener("change", onMotionChange);
 
     return () => {
+      onThemeRedrawRef.current = null;
       stopLoop();
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
