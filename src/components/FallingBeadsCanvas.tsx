@@ -45,6 +45,8 @@ interface ShockwaveRipple {
 }
 
 const MAX_CANVAS_DIM = 4096;
+const BEAD_HOLE_RATIO = 0.44;
+const BEAD_HEIGHT_RATIO = 1.68; // Authentic 5mm Perler bead cylinder height-to-radius ratio
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -54,12 +56,25 @@ function clampByte(n: number): number {
   return Math.max(0, Math.min(255, Math.round(n)));
 }
 
+function mixRgb(
+  a: [number, number, number],
+  b: [number, number, number],
+  t: number
+): [number, number, number] {
+  return [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ];
+}
+
 /**
- * Interactive 60fps HiDPI Falling 3D Cylindrical Donut Beads Canvas
- * - Fullscreen fixed overlay (pointer-events: none; listens on window so clicks/scrolls are never blocked)
- * - True continuous 3D cylindrical barrel wall + hollow inner bore depth crescent (zero hourglass pinch, 100% transparent center)
- * - Mouse/Touch brush (100px radius, ignores open modals) + Click shockwave (180px radius + minimal ripple)
- * - Smooth RGB color interpolation on theme switch (snaps & redraws immediately under prefers-reduced-motion)
+ * Interactive 60fps HiDPI Falling 3D Photorealistic Perler Beads Canvas
+ * - Solid 100% opaque LDPE plastic cylinders (zero X-ray translucency or double-washer artifacts)
+ * - True trigonometric 3D cylinder projection (ry = r * |cos(tilt)|, h = 1.68r * |sin(tilt)|)
+ * - Pre-cached unit-space cylindrical studio lighting gradients (zero per-frame gradient allocations)
+ * - Realistic hollow inner bore with reversed interior lighting + beveled rim catchlights
+ * - Aerial-perspective depth blending for far beads + window-level Brush (100px) & Click Shockwave (180px)
  */
 export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -120,6 +135,31 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
     };
     syncSize();
 
+    // Pre-cached unit-space 3D studio lighting gradients (0 per-frame allocations in drawFrame!)
+    // 1. Cylindrical outer LDPE plastic wall shading (key specular streak + curved core shadow + rim bounce)
+    const barrelLightGrad = ctx.createLinearGradient(-1, 0, 1, 0);
+    barrelLightGrad.addColorStop(0.0, "rgba(0,0,0,0.34)");
+    barrelLightGrad.addColorStop(0.16, "rgba(0,0,0,0.08)");
+    barrelLightGrad.addColorStop(0.32, "rgba(255,255,255,0.44)");
+    barrelLightGrad.addColorStop(0.46, "rgba(255,255,255,0.12)");
+    barrelLightGrad.addColorStop(0.68, "rgba(0,0,0,0.14)");
+    barrelLightGrad.addColorStop(0.86, "rgba(0,0,0,0.42)");
+    barrelLightGrad.addColorStop(0.96, "rgba(0,0,0,0.22)");
+    barrelLightGrad.addColorStop(1.0, "rgba(255,255,255,0.16)");
+
+    // 2. Reversed interior cylindrical tube shading (deep shadow left wall, soft key bounce right inner wall)
+    const innerBoreGrad = ctx.createLinearGradient(-BEAD_HOLE_RATIO, 0, BEAD_HOLE_RATIO, 0);
+    innerBoreGrad.addColorStop(0.0, "rgba(0,0,0,0.62)");
+    innerBoreGrad.addColorStop(0.45, "rgba(0,0,0,0.42)");
+    innerBoreGrad.addColorStop(0.82, "rgba(255,255,255,0.16)");
+    innerBoreGrad.addColorStop(1.0, "rgba(0,0,0,0.28)");
+
+    // 3. Directional top bevel face shading (soft overhead studio softbox)
+    const topCapGrad = ctx.createLinearGradient(-1, -1, 1, 1);
+    topCapGrad.addColorStop(0.0, "rgba(255,255,255,0.34)");
+    topCapGrad.addColorStop(0.45, "rgba(255,255,255,0.08)");
+    topCapGrad.addColorStop(1.0, "rgba(0,0,0,0.18)");
+
     const ripples: ShockwaveRipple[] = [];
 
     const createBead = (randomY: boolean, idx: number): BeadParticle => {
@@ -128,20 +168,20 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       const colorIndex = idx;
       const [r, g, b] = palette[colorIndex % palette.length];
 
-      // Depth parallax sizing & weight
+      // Realistic miniature Perler bead parallax sizing
       const radius =
         depth === 0
-          ? 5.2 + Math.random() * 2.2
+          ? 4.4 + Math.random() * 1.4
           : depth === 1
-            ? 7.8 + Math.random() * 2.8
-            : 10.6 + Math.random() * 3.4;
+            ? 6.4 + Math.random() * 1.8
+            : 8.6 + Math.random() * 2.2;
 
       const baseVy =
         depth === 0
-          ? 0.28 + Math.random() * 0.22
+          ? 0.28 + Math.random() * 0.2
           : depth === 1
-            ? 0.48 + Math.random() * 0.34
-            : 0.72 + Math.random() * 0.44;
+            ? 0.46 + Math.random() * 0.3
+            : 0.68 + Math.random() * 0.4;
 
       return {
         x: Math.random() * width,
@@ -152,12 +192,12 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
         radius,
         depth,
         rot: Math.random() * Math.PI * 2,
-        rotVel: (Math.random() - 0.5) * 0.016,
-        tilt: Math.random() * Math.PI,
-        tiltVel: (Math.random() - 0.5) * 0.018,
+        rotVel: (Math.random() - 0.5) * 0.014,
+        tilt: 0.35 + Math.random() * (Math.PI - 0.7),
+        tiltVel: (Math.random() - 0.5) * 0.016,
         swayPhase: Math.random() * Math.PI * 2,
-        swaySpeed: 0.008 + Math.random() * 0.012,
-        swayAmp: 0.14 + depth * 0.08,
+        swaySpeed: 0.008 + Math.random() * 0.011,
+        swayAmp: 0.14 + depth * 0.07,
         colorIndex,
         r,
         g,
@@ -307,92 +347,116 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
       }
     };
 
-    const drawBead = (bead: BeadParticle, isDarkTheme: boolean) => {
+    const drawBead = (
+      bead: BeadParticle,
+      isDarkTheme: boolean,
+      pageBgRgb: [number, number, number]
+    ) => {
       const r = bead.radius;
-      const holeR = r * 0.42;
-      const cosTilt = Math.cos(bead.tilt);
-      const sinTilt = Math.sin(bead.tilt);
-      const squash = 0.44 + 0.56 * Math.abs(cosTilt);
-      const barrelOffset = r * 0.54 * sinTilt;
+      const cosT = Math.abs(Math.cos(bead.tilt));
+      const sinT = Math.abs(Math.sin(bead.tilt));
 
-      const rr = clampByte(bead.r);
-      const gg = clampByte(bead.g);
-      const bb = clampByte(bead.b);
+      // Authentic 3D orthographic cylinder projection:
+      // ry = projected ellipse minor axis, h = projected cylinder barrel height
+      const ry = Math.max(0.03, cosT);
+      const h = BEAD_HEIGHT_RATIO * sinT;
+      const topY = -h * 0.5;
+      const botY = h * 0.5;
+      const ryIn = BEAD_HOLE_RATIO * ry;
 
-      const darkWall = `rgb(${clampByte(rr * 0.72)}, ${clampByte(gg * 0.72)}, ${clampByte(bb * 0.74)})`;
-      const boreShadow = `rgb(${clampByte(rr * 0.48)}, ${clampByte(gg * 0.48)}, ${clampByte(bb * 0.52)})`;
-      const mainFace = `rgb(${rr}, ${gg}, ${bb})`;
-      const rimStroke = isDarkTheme ? "rgba(255,255,255,0.24)" : "rgba(17,17,17,0.18)";
-      const highlightStroke = isDarkTheme ? "rgba(255,255,255,0.46)" : "rgba(255,255,255,0.74)";
-
-      const alpha = bead.depth === 0 ? 0.42 : bead.depth === 1 ? 0.68 : 0.9;
+      // Aerial-perspective depth blending (keeps every bead 100% solid opaque — ZERO X-ray ghosting!)
+      const depthFade = bead.depth === 0 ? 0.34 : bead.depth === 1 ? 0.14 : 0;
+      const [mr, mg, mb] = mixRgb([bead.r, bead.g, bead.b], pageBgRgb, depthFade);
+      const baseFill = `rgb(${clampByte(mr)}, ${clampByte(mg)}, ${clampByte(mb)})`;
 
       ctx.save();
       ctx.translate(bead.x, bead.y);
       ctx.rotate(bead.rot);
-      ctx.globalAlpha = alpha;
+      ctx.scale(r, r);
+      ctx.globalAlpha = 1;
 
-      // 1. Continuous solid 3D cylinder outer barrel wall (connects left/right tangents, zero hourglass pinch)
-      if (Math.abs(barrelOffset) > 0.35) {
-        const goDown = barrelOffset > 0;
-        ctx.save();
+      // 1. Solid 100% Opaque 3D Cylinder Outer Barrel Wall (with glossy LDPE studio lighting)
+      if (h > 0.04) {
         ctx.beginPath();
-        ctx.moveTo(-r, 0);
-        ctx.lineTo(-r, barrelOffset);
-        ctx.ellipse(0, barrelOffset, r, r * squash, 0, Math.PI, 0, goDown);
-        ctx.lineTo(r, 0);
-        ctx.ellipse(0, 0, r, r * squash, 0, 0, Math.PI, !goDown);
+        ctx.moveTo(-1, topY);
+        ctx.lineTo(-1, botY);
+        // Bottom cap outer arc (PI -> PI/2 -> 0 = lower belly in Canvas +Y down)
+        ctx.ellipse(0, botY, 1, ry, 0, Math.PI, 0, true);
+        ctx.lineTo(1, topY);
+        // Top cap front lip arc (0 -> PI/2 -> PI = front lower lip of top cap)
+        ctx.ellipse(0, topY, 1, ry, 0, 0, Math.PI, false);
         ctx.closePath();
-        ctx.fillStyle = darkWall;
+
+        ctx.fillStyle = baseFill;
         ctx.fill();
-        ctx.restore();
+        ctx.fillStyle = barrelLightGrad;
+        ctx.fill();
+
+        // Subtle crisp outer barrel rim contour
+        ctx.strokeStyle = isDarkTheme ? "rgba(255,255,255,0.16)" : "rgba(17,17,17,0.16)";
+        ctx.lineWidth = 0.055;
+        ctx.stroke();
       }
 
-      // 2. True hollow inner bore depth crescent (ONLY FrontHole \ BackHole; center aperture stays 100% transparent!)
-      if (Math.abs(barrelOffset) > 0.35) {
+      // 2. True Deep Hollow Inner Bore Tube (clipped to top aperture; open pass-through stays transparent)
+      if (ry > 0.06 && h > 0.04) {
         ctx.save();
         ctx.beginPath();
-        ctx.ellipse(0, 0, holeR, holeR * squash, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, topY, BEAD_HOLE_RATIO, ryIn, 0, 0, Math.PI * 2);
         ctx.clip();
 
+        // Interior wall = top aperture minus bottom exit hole (shows real curved inner plastic tube)
         ctx.beginPath();
-        ctx.rect(-r, -r, r * 2, r * 2);
-        ctx.ellipse(0, barrelOffset, holeR, holeR * squash, 0, 0, Math.PI * 2, true);
-        ctx.fillStyle = boreShadow;
-        ctx.globalAlpha = alpha * 0.85;
+        ctx.rect(-1.2, topY - 1.2, 2.4, h + 2.4);
+        ctx.ellipse(0, botY, BEAD_HOLE_RATIO, ryIn, 0, 0, Math.PI * 2, true);
+
+        ctx.fillStyle = baseFill;
+        ctx.fill("evenodd");
+        ctx.fillStyle = innerBoreGrad;
         ctx.fill("evenodd");
         ctx.restore();
       }
 
-      // 3. Main top circular/elliptical donut face (true hollow hole via evenodd)
-      ctx.globalAlpha = alpha;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r, r * squash, 0, 0, Math.PI * 2);
-      ctx.ellipse(0, 0, holeR, holeR * squash, 0, 0, Math.PI * 2, true);
-      ctx.fillStyle = mainFace;
-      ctx.fill("evenodd");
+      // 3. Solid 100% Opaque Beveled Top Face (evenodd hollow ring + directional softbox shading)
+      if (ry > 0.05) {
+        ctx.beginPath();
+        ctx.ellipse(0, topY, 1, ry, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, topY, BEAD_HOLE_RATIO, ryIn, 0, 0, Math.PI * 2, true);
 
-      // Crisp 1px outer editorial contour
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r, r * squash, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = rimStroke;
-      ctx.lineWidth = bead.depth === 2 ? 1.05 : 0.75;
-      ctx.stroke();
+        ctx.fillStyle = baseFill;
+        ctx.fill("evenodd");
+        ctx.fillStyle = topCapGrad;
+        ctx.fill("evenodd");
 
-      // Inner hole crisp rim shadow
-      ctx.beginPath();
-      ctx.ellipse(0, 0, holeR, holeR * squash, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = isDarkTheme ? "rgba(0,0,0,0.48)" : "rgba(17,17,17,0.22)";
-      ctx.lineWidth = 0.85;
-      ctx.stroke();
+        // Crisp subtle top bevel contour
+        ctx.beginPath();
+        ctx.ellipse(0, topY, 1, ry, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = isDarkTheme ? "rgba(255,255,255,0.22)" : "rgba(17,17,17,0.18)";
+        ctx.lineWidth = 0.055;
+        ctx.stroke();
 
-      // Delicate specular highlight arc along top-left bevel
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r * 0.82, r * squash * 0.82, 0, Math.PI * 1.08, Math.PI * 1.66);
-      ctx.strokeStyle = highlightStroke;
-      ctx.lineWidth = bead.depth === 2 ? 1.25 : 0.85;
-      ctx.lineCap = "round";
-      ctx.stroke();
+        // Specular bevel highlight arc on top-left outer lip
+        ctx.beginPath();
+        ctx.ellipse(0, topY, 0.89, ry * 0.89, 0, Math.PI * 1.05, Math.PI * 1.72);
+        ctx.strokeStyle = isDarkTheme ? "rgba(255,255,255,0.44)" : "rgba(255,255,255,0.72)";
+        ctx.lineWidth = 0.095;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        // Inner hole lip crisp rim + subtle bottom-right plastic catchlight
+        ctx.beginPath();
+        ctx.ellipse(0, topY, BEAD_HOLE_RATIO, ryIn, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = isDarkTheme ? "rgba(0,0,0,0.48)" : "rgba(17,17,17,0.26)";
+        ctx.lineWidth = 0.055;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(0, topY, BEAD_HOLE_RATIO * 1.06, ryIn * 1.06, 0, Math.PI * 0.14, Math.PI * 0.82);
+        ctx.strokeStyle = isDarkTheme ? "rgba(255,255,255,0.34)" : "rgba(255,255,255,0.62)";
+        ctx.lineWidth = 0.06;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
 
       ctx.restore();
     };
@@ -400,6 +464,7 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
     const drawFrame = (dt: number) => {
       ctx.clearRect(0, 0, width, height);
       const activeCfg = getEditorialTheme(themeIdRef.current);
+      const pageBgRgb = hexToRgbTuple(activeCfg.pageBg);
 
       // 1. Minimalist click shockwave ripples
       for (let i = ripples.length - 1; i >= 0; i--) {
@@ -463,7 +528,7 @@ export default function FallingBeadsCanvas({ themeId }: FallingBeadsCanvasProps)
           else if (bead.x > width + pad) bead.x = -pad;
         }
 
-        drawBead(bead, activeCfg.isDark);
+        drawBead(bead, activeCfg.isDark, pageBgRgb);
       }
     };
 
