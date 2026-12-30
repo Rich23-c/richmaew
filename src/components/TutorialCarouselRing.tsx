@@ -14,10 +14,11 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { audioAsmr } from "@/lib/audioAsmr";
 import { TUTORIAL_STEPS } from "@/lib/perlerData";
+import type { StepOverride } from "@/lib/siteConfig";
 import type { StepVisualType } from "@/lib/types";
 import ThreeStepPreview, { renderAllStepSnapshots } from "./ThreeStepPreview";
 
@@ -203,8 +204,24 @@ function StepCard3DIllustration({ visualType }: { visualType: StepVisualType }) 
   }
 }
 
-export default function TutorialCarouselRing() {
-  const total = TUTORIAL_STEPS.length;
+interface TutorialCarouselRingProps {
+  stepOverrides?: StepOverride[];
+}
+
+export default function TutorialCarouselRing({ stepOverrides }: TutorialCarouselRingProps) {
+  const steps = useMemo(() => {
+    return TUTORIAL_STEPS.map((base) => {
+      const ov = stepOverrides?.find((o) => o.step === base.step);
+      return {
+        ...base,
+        title: ov?.title?.trim() ? ov.title.trim() : base.title,
+        description: ov?.description?.trim() ? ov.description.trim() : base.description,
+        customImageUrl: ov?.imageUrl?.trim() ?? "",
+      };
+    });
+  }, [stepOverrides]);
+
+  const total = steps.length;
   const stepAngle = 360 / total; // 60 deg per step
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -215,6 +232,7 @@ export default function TutorialCarouselRing() {
   const [modalZoom, setModalZoom] = useState(1);
   const [mounted, setMounted] = useState(false);
   const [stepSnapshots, setStepSnapshots] = useState<Partial<Record<StepVisualType, string>>>({});
+  const [failedCustomImg, setFailedCustomImg] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setMounted(true);
@@ -243,7 +261,7 @@ export default function TutorialCarouselRing() {
   const dragMovedPxRef = useRef(0);
   const lastWheelTsRef = useRef(0);
 
-  const current = TUTORIAL_STEPS[activeIndex];
+  const current = steps[activeIndex];
 
   // Physics / Momentum animation loop with smooth snap (pauses cleanly when tab is hidden)
   useEffect(() => {
@@ -457,7 +475,7 @@ export default function TutorialCarouselRing() {
           }}
           className="relative flex h-full w-full items-center justify-center"
         >
-          {TUTORIAL_STEPS.map((item, idx) => {
+          {steps.map((item, idx) => {
             const relDeg = normalizeRelativeAngle(idx * stepAngle + renderAngle);
             const rad = (relDeg * Math.PI) / 180;
             const xOffset = Math.sin(rad) * 355;
@@ -532,9 +550,22 @@ export default function TutorialCarouselRing() {
                   )}
                 </div>
 
-                {/* Real 3D Studio Render Snapshot (with instant vector fallback before WebGL paint) */}
+                {/* Custom Admin Image or Real 3D Studio Render Snapshot (with instant vector fallback before WebGL paint) */}
                 <div className="my-1 flex h-36 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 sm:h-40">
-                  {stepSnapshots[item.visualType] ? (
+                  {item.customImageUrl && !failedCustomImg[`${item.step}:${item.customImageUrl}`] ? (
+                    <img
+                      src={item.customImageUrl}
+                      alt={`ภาพประกอบ ขั้นตอนที่ ${item.step}: ${item.title}`}
+                      draggable={false}
+                      onError={() =>
+                        setFailedCustomImg((prev) => ({
+                          ...prev,
+                          [`${item.step}:${item.customImageUrl}`]: true,
+                        }))
+                      }
+                      className="h-full w-full rounded-lg object-cover select-none"
+                    />
+                  ) : stepSnapshots[item.visualType] ? (
                     <img
                       src={stepSnapshots[item.visualType]}
                       alt={`ภาพจำลอง 3 มิติ ขั้นตอนที่ ${item.step}: ${item.title}`}
@@ -590,7 +621,7 @@ export default function TutorialCarouselRing() {
       {/* Bottom Step Indicator Bar & Expand CTA */}
       <div className="editorial-surface mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          {TUTORIAL_STEPS.map((s, idx) => {
+          {steps.map((s, idx) => {
             const active = idx === activeIndex;
             return (
               <button

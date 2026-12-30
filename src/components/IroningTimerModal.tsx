@@ -21,6 +21,9 @@ interface IroningTimerModalProps {
   onToggleRun: () => void;
   onReset: () => void;
   theme: FestivalThemeConfig;
+  midiSec?: number;
+  miniSec?: number;
+  completeMessage?: string;
 }
 
 function clamp01(v: number): number {
@@ -167,6 +170,9 @@ export default function IroningTimerModal({
   onToggleRun,
   onReset,
   theme,
+  midiSec = 15,
+  miniSec = 10,
+  completeMessage = "ครบเวลาแล้ว พักให้เย็นก่อนแกะลาย",
 }: IroningTimerModalProps) {
   const [mounted, setMounted] = useState(false);
 
@@ -259,7 +265,7 @@ export default function IroningTimerModal({
                 : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             }`}
           >
-            Midi (5mm) · 15s
+            Midi (5mm) · {midiSec}s
           </button>
           <button
             type="button"
@@ -273,7 +279,7 @@ export default function IroningTimerModal({
                 : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             }`}
           >
-            Mini (2.6mm) · 10s
+            Mini (2.6mm) · {miniSec}s
           </button>
         </div>
 
@@ -359,7 +365,7 @@ export default function IroningTimerModal({
         {completed && (
           <div className="mt-4 flex items-center justify-center gap-1.5 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2 text-center text-xs font-semibold text-[var(--text-primary)]">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" />
-            <span>ครบเวลาแล้ว พักให้เย็นก่อนแกะลาย</span>
+            <span>{completeMessage}</span>
           </div>
         )}
 

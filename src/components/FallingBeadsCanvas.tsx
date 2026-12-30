@@ -3,10 +3,14 @@
 import { useEffect, useRef } from "react";
 import { audioAsmr } from "@/lib/audioAsmr";
 import { buildFestivalBeadSprites } from "@/lib/beadSprites";
+import type { BeadDensityLevel } from "@/lib/siteConfig";
 import { hexToRgbTuple, type FestivalThemeConfig } from "@/lib/themeManager";
 
 interface FallingBeadsCanvasProps {
   theme: FestivalThemeConfig;
+  density?: BeadDensityLevel;
+  gravityScale?: number;
+  showSprites?: boolean;
 }
 
 interface BeadParticle {
@@ -81,12 +85,37 @@ function releaseSpriteCanvases(list: HTMLCanvasElement[]): void {
  * - Pre-cached unit-space cylindrical studio lighting gradients (0 per-frame allocations)
  * - Window-level Mouse/Touch Brush (100px) + Click Shockwave (180px) + ASMR audio feedback
  */
-export default function FallingBeadsCanvas({ theme }: FallingBeadsCanvasProps) {
+export default function FallingBeadsCanvas({
+  theme,
+  density = "medium",
+  gravityScale = 1,
+  showSprites = true,
+}: FallingBeadsCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const themeRef = useRef<FestivalThemeConfig>(theme);
+  const densityRef = useRef<BeadDensityLevel>(density);
+  const gravityRef = useRef<number>(gravityScale);
+  const showSpritesRef = useRef<boolean>(showSprites);
   const beadsRef = useRef<BeadParticle[]>([]);
   const spritesRef = useRef<HTMLCanvasElement[]>([]);
   const onThemeRedrawRef = useRef<(() => void) | null>(null);
+  const onDensityReseedRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    densityRef.current = density;
+    onDensityReseedRef.current?.();
+  }, [density]);
+
+  useEffect(() => {
+    gravityRef.current = clamp(gravityScale, 0.4, 2.2);
+    showSpritesRef.current = showSprites;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      onThemeRedrawRef.current?.();
+    }
+  }, [gravityScale, showSprites]);
 
   // Smoothly update bead colors & rebuild pre-baked festival pixel sprites on theme change
   useEffect(() => {
@@ -236,8 +265,17 @@ export default function FallingBeadsCanvas({ theme }: FallingBeadsCanvasProps) {
       };
     };
 
-    const targetCounts = () =>
-      width < 768 ? { beads: 18, sprites: 5 } : { beads: 42, sprites: 10 };
+    const targetCounts = () => {
+      const mobile = width < 768;
+      const level = densityRef.current;
+      if (level === "low") {
+        return mobile ? { beads: 10, sprites: 3 } : { beads: 22, sprites: 5 };
+      }
+      if (level === "high") {
+        return mobile ? { beads: 24, sprites: 7 } : { beads: 58, sprites: 14 };
+      }
+      return mobile ? { beads: 18, sprites: 5 } : { beads: 42, sprites: 10 };
+    };
 
     const seedParticles = () => {
       const { beads, sprites } = targetCounts();
@@ -252,6 +290,10 @@ export default function FallingBeadsCanvas({ theme }: FallingBeadsCanvasProps) {
       beadsRef.current = next;
     };
     seedParticles();
+    onDensityReseedRef.current = () => {
+      seedParticles();
+      if (reducedMotion) drawFrame(0);
+    };
 
     // Pointer brush velocity tracking
     let lastPointerX = -9999;
@@ -522,18 +564,22 @@ export default function FallingBeadsCanvas({ theme }: FallingBeadsCanvasProps) {
       // 2. Update physics & smooth theme color transitions + draw 3D beads & festival bead sprites
       const colorLerp = Math.min(1, 0.085 * dt);
       const activeSprites = spritesRef.current;
+      const gScale = gravityRef.current;
+      const spritesVisible = showSpritesRef.current;
 
       for (const bead of beadsRef.current) {
         bead.r += (bead.tr - bead.r) * colorLerp;
         bead.g += (bead.tg - bead.g) * colorLerp;
         bead.b += (bead.tb - bead.b) * colorLerp;
 
+        const targetVy = bead.baseVy * gScale;
+
         if (dt > 0) {
           bead.swayPhase += bead.swaySpeed * dt;
           const swayVx = Math.sin(bead.swayPhase) * bead.swayAmp;
 
           bead.vx *= Math.pow(0.962, dt);
-          bead.vy += (bead.baseVy - bead.vy) * Math.min(1, 0.032 * dt);
+          bead.vy += (targetVy - bead.vy) * Math.min(1, 0.032 * dt);
 
           bead.x += (bead.vx + swayVx) * dt;
           bead.y += bead.vy * dt;
@@ -555,17 +601,19 @@ export default function FallingBeadsCanvas({ theme }: FallingBeadsCanvasProps) {
             bead.y = -pad;
             bead.x = Math.random() * width;
             bead.vx = (Math.random() - 0.5) * 0.16;
-            bead.vy = bead.baseVy;
+            bead.vy = targetVy;
           } else if (bead.y < -pad * 2.5) {
             bead.y = -pad;
-            bead.vy = Math.abs(bead.vy) * 0.35 + bead.baseVy;
+            bead.vy = Math.abs(bead.vy) * 0.35 + targetVy;
           }
           if (bead.x < -pad) bead.x = width + pad;
           else if (bead.x > width + pad) bead.x = -pad;
         }
 
-        if (bead.kind === "sprite" && activeSprites.length > 0) {
-          drawFestivalSprite(bead, activeSprites[bead.spriteIndex % activeSprites.length]);
+        if (bead.kind === "sprite") {
+          if (spritesVisible && activeSprites.length > 0) {
+            drawFestivalSprite(bead, activeSprites[bead.spriteIndex % activeSprites.length]);
+          }
         } else if (bead.kind === "bead") {
           drawBead(bead, activeCfg.isDark, pageBgRgb);
         }
@@ -654,6 +702,7 @@ export default function FallingBeadsCanvas({ theme }: FallingBeadsCanvasProps) {
 
     return () => {
       onThemeRedrawRef.current = null;
+      onDensityReseedRef.current = null;
       stopLoop();
       releaseSpriteCanvases(spritesRef.current);
       spritesRef.current = [];

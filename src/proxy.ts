@@ -19,7 +19,7 @@ export function proxy(request: NextRequest) {
     scriptSrc,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https:",
     "connect-src 'self'",
     "media-src 'none'",
     "worker-src 'none'",
