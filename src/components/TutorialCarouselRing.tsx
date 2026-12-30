@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { audioAsmr } from "@/lib/audioAsmr";
 import { TUTORIAL_STEPS } from "@/lib/perlerData";
 import type { StepVisualType } from "@/lib/types";
 import ThreeStepPreview, { renderAllStepSnapshots } from "./ThreeStepPreview";
@@ -388,6 +389,7 @@ export default function TutorialCarouselRing({
   };
 
   const openModal = () => {
+    audioAsmr.playPlasticClick(0.85);
     setModalZoom(1);
     setModalOpen(true);
   };
@@ -400,13 +402,10 @@ export default function TutorialCarouselRing({
     >
       {/* Section Header */}
       <div className="mb-6 flex flex-col items-center text-center">
-        <h2
-          className={`rounded-2xl px-4 py-1 font-heading text-2xl font-extrabold tracking-tight transition-colors duration-500 sm:text-4xl ${
-            isDarkSky
-              ? "bg-slate-950/35 text-white backdrop-blur-[3px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]"
-              : "text-slate-950"
-          }`}
-        >
+        <p className="mb-2 font-mono-code text-[10.5px] font-semibold tracking-[0.22em] uppercase text-[var(--text-muted)]">
+          FUSE BEADS · STEP-BY-STEP GUIDE
+        </p>
+        <h2 className="font-heading text-2xl font-bold tracking-tight text-[var(--text-primary)] transition-colors duration-300 sm:text-4xl">
           ขั้นตอนการทำเม็ดบีดรีดร้อนทั้ง 6 ขั้นตอน
         </h2>
       </div>
@@ -419,15 +418,18 @@ export default function TutorialCarouselRing({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         data-carousel-step={current.step}
+        data-no-shockwave="true"
         style={{ perspective: "1350px" }}
-        className={`${
-          isDarkSky ? "glass-card-dark-sky" : "glass-card"
-        } relative mx-auto flex h-[430px] w-full select-none items-center justify-center overflow-hidden rounded-3xl px-2 cursor-grab active:cursor-grabbing sm:h-[465px]`}
+        className="editorial-surface relative mx-auto flex h-[430px] w-full select-none items-center justify-center overflow-hidden rounded-2xl px-2 cursor-grab active:cursor-grabbing sm:h-[465px]"
       >
-        {/* Subtle Panoramic Horizon Track */}
+        {/* Subtle Minimalist Horizon Track */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-10 bottom-8 h-6 rounded-full bg-gradient-to-r from-transparent via-cyan-200/50 to-transparent blur-md"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, var(--stage-glow) 0%, transparent 72%)",
+          }}
+          className="pointer-events-none absolute inset-x-10 bottom-8 h-6 rounded-full blur-md"
         />
 
         {/* Preserve-3D Horizontal Cylinder Ring */}
@@ -462,6 +464,7 @@ export default function TutorialCarouselRing({
                   if (isCenterActive) {
                     openModal();
                   } else {
+                    audioAsmr.playPlasticClick(0.75);
                     snapToStepIndex(idx);
                   }
                 }}
@@ -469,7 +472,10 @@ export default function TutorialCarouselRing({
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     if (isCenterActive) openModal();
-                    else snapToStepIndex(idx);
+                    else {
+                      audioAsmr.playPlasticClick(0.75);
+                      snapToStepIndex(idx);
+                    }
                   }
                 }}
                 style={{
@@ -477,41 +483,47 @@ export default function TutorialCarouselRing({
                   opacity,
                   transform: `translate3d(${xOffset}px, 0px, ${zDepth}px) rotateY(${curveRotateY}deg) scale(${scale})`,
                   transformStyle: "preserve-3d",
+                  boxShadow: isCenterActive
+                    ? "0 20px 48px -20px rgba(0,0,0,0.28), 0 0 0 3px var(--accent-ring)"
+                    : undefined,
                 }}
-                className={`absolute flex h-[345px] w-[285px] cursor-pointer flex-col justify-between rounded-3xl border-2 bg-white p-5 transition-shadow duration-300 sm:h-[375px] sm:w-[340px] sm:p-6 ${
+                className={`absolute flex h-[345px] w-[285px] cursor-pointer flex-col justify-between rounded-2xl border bg-[var(--bg-page)] p-5 transition-colors duration-300 sm:h-[375px] sm:w-[340px] sm:p-6 ${
                   isCenterActive
-                    ? "candy-shadow border-slate-950 ring-4 ring-pink-200/70"
-                    : "border-slate-200/90 shadow-md hover:border-slate-400"
+                    ? "border-[var(--accent-primary)]"
+                    : "border-[var(--border-subtle)] hover:border-[var(--border-strong)]"
                 }`}
               >
-                {/* Curved Top Gloss Highlight */}
+                {/* Minimalist Editorial Card Header */}
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    style={{ backgroundColor: item.accentHex }}
-                    className="rounded-full border border-slate-900/15 px-3 py-1 font-mono-code text-xs font-extrabold tracking-wider text-slate-950 tabular-nums"
+                    className={`rounded-full border px-3 py-1 font-mono-code text-[11px] font-semibold tracking-wider tabular-nums ${
+                      isCenterActive
+                        ? "border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)]"
+                    }`}
                   >
                     STEP 0{item.step}
                   </span>
                   {isCenterActive ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-950 px-2.5 py-1 text-[10px] font-bold text-white">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-primary)] px-2.5 py-1 text-[10px] font-semibold text-[var(--accent-contrast)]">
                       <Maximize2 className="h-3 w-3" />
-                      คลิกเปิดเต็มจอ
+                      เปิดเต็มจอ
                     </span>
                   ) : (
-                    <span className="font-mono-code text-[11px] font-semibold text-slate-500">
+                    <span className="font-mono-code text-[11px] font-medium text-[var(--text-muted)]">
                       {item.shortLabel}
                     </span>
                   )}
                 </div>
 
                 {/* Real 3D Studio Render Snapshot (with instant vector fallback before WebGL paint) */}
-                <div className="my-1 flex h-36 items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-[#F8FAFC] via-white to-[#FFF7ED] p-1 sm:h-40">
+                <div className="my-1 flex h-36 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1 sm:h-40">
                   {stepSnapshots[item.visualType] ? (
                     <img
                       src={stepSnapshots[item.visualType]}
                       alt={`ภาพจำลอง 3 มิติ ขั้นตอนที่ ${item.step}: ${item.title}`}
                       draggable={false}
-                      className="h-full w-full scale-[1.06] object-contain drop-shadow-sm select-none"
+                      className="h-full w-full scale-[1.06] object-contain drop-shadow-xs select-none"
                     />
                   ) : (
                     <StepCard3DIllustration visualType={item.visualType} />
@@ -520,10 +532,10 @@ export default function TutorialCarouselRing({
 
                 {/* Step Title & Body */}
                 <div>
-                  <h3 className="font-heading text-base font-bold text-slate-950 sm:text-lg">
+                  <h3 className="font-heading text-base font-bold text-[var(--text-primary)] sm:text-lg">
                     {item.title}
                   </h3>
-                  <p className="mt-1 line-clamp-2 text-xs leading-[1.7] text-slate-700">
+                  <p className="mt-1 line-clamp-2 text-xs leading-[1.7] text-[var(--text-muted)]">
                     {item.description}
                   </p>
                 </div>
@@ -536,29 +548,31 @@ export default function TutorialCarouselRing({
         <button
           type="button"
           data-nav-btn="true"
-          onClick={goPrev}
+          onClick={() => {
+            audioAsmr.playPlasticClick(0.75);
+            goPrev();
+          }}
           aria-label="ขั้นตอนก่อนหน้า"
-          className="candy-shadow absolute left-3 z-40 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-950 transition hover:scale-105 hover:bg-slate-950 hover:text-white sm:left-5"
+          className="editorial-pill-surface absolute left-3 z-40 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] shadow-md transition hover:scale-105 hover:bg-[var(--accent-primary)] hover:text-[var(--accent-contrast)] sm:left-5"
         >
-          <ChevronLeft className="h-6 w-6" />
+          <ChevronLeft className="h-5 w-5" />
         </button>
         <button
           type="button"
           data-nav-btn="true"
-          onClick={goNext}
+          onClick={() => {
+            audioAsmr.playPlasticClick(0.75);
+            goNext();
+          }}
           aria-label="ขั้นตอนถัดไป"
-          className="candy-shadow absolute right-3 z-40 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-950 transition hover:scale-105 hover:bg-slate-950 hover:text-white sm:right-5"
+          className="editorial-pill-surface absolute right-3 z-40 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] shadow-md transition hover:scale-105 hover:bg-[var(--accent-primary)] hover:text-[var(--accent-contrast)] sm:right-5"
         >
-          <ChevronRight className="h-6 w-6" />
+          <ChevronRight className="h-5 w-5" />
         </button>
       </div>
 
       {/* Bottom Step Indicator Bar & Expand CTA */}
-      <div
-        className={`${
-          isDarkSky ? "glass-card-dark-sky" : "glass-card"
-        } mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3`}
-      >
+      <div className="editorial-surface mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {TUTORIAL_STEPS.map((s, idx) => {
             const active = idx === activeIndex;
@@ -566,11 +580,14 @@ export default function TutorialCarouselRing({
               <button
                 key={s.step}
                 type="button"
-                onClick={() => snapToStepIndex(idx)}
-                className={`cursor-pointer rounded-xl px-2.5 py-1 font-mono-code text-xs font-bold tabular-nums transition ${
+                onClick={() => {
+                  audioAsmr.playPlasticClick(0.75);
+                  snapToStepIndex(idx);
+                }}
+                className={`cursor-pointer rounded-full border px-3 py-1 font-mono-code text-xs font-semibold tabular-nums transition ${
                   active
-                    ? "bg-slate-950 text-white shadow-xs"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-contrast)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 0{s.step} · {s.shortLabel}
@@ -582,9 +599,9 @@ export default function TutorialCarouselRing({
         <button
           type="button"
           onClick={openModal}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
         >
-          <Sparkles className="h-3.5 w-3.5 text-sky-300" />
+          <Sparkles className="h-3.5 w-3.5" />
           เปิดคู่มือ & โมเดล 3D เต็มหน้าจอ (STEP 0{current.step})
         </button>
       </div>
@@ -600,21 +617,24 @@ export default function TutorialCarouselRing({
             onClick={(e) => {
               if (e.target === e.currentTarget) setModalOpen(false);
             }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-4 backdrop-blur-md"
           >
-          <div className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/40 bg-white shadow-2xl lg:flex-row">
+          <div className="editorial-modal relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl shadow-2xl lg:flex-row">
             {/* Close Button */}
             <button
               type="button"
-              onClick={() => setModalOpen(false)}
+              onClick={() => {
+                audioAsmr.playPlasticClick(0.65);
+                setModalOpen(false);
+              }}
               aria-label="ปิดหน้าต่างเต็มจอ"
-              className="absolute top-4 right-4 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-slate-950 text-white shadow-md transition hover:bg-slate-700"
+              className="absolute top-4 right-4 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm transition hover:border-[var(--border-strong)]"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             </button>
 
             {/* Left: Large Zoomable Three.js 3D Model */}
-            <div className="relative flex min-h-[290px] flex-1 flex-col items-center justify-center bg-gradient-to-br from-amber-50 via-cyan-50 to-pink-50 p-6 lg:min-h-[540px]">
+            <div className="relative flex min-h-[290px] flex-1 flex-col items-center justify-center border-b border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 lg:min-h-[540px] lg:border-r lg:border-b-0">
               <ThreeStepPreview
                 visualType={current.visualType}
                 accentHex={current.accentHex}
@@ -623,64 +643,70 @@ export default function TutorialCarouselRing({
                 className="h-[260px] w-full sm:h-[400px]"
               />
 
-              <div className="mt-3 flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 px-3.5 py-1.5 shadow-sm">
-                <span className="text-[11px] font-semibold text-slate-700">
+              <div className="editorial-pill-surface mt-3 flex items-center gap-2 rounded-full px-3.5 py-1.5 shadow-sm">
+                <span className="text-[11px] font-medium text-[var(--text-muted)]">
                   ลากเมาส์เพื่อหมุนดู 3D • ซูม:
                 </span>
                 <button
                   type="button"
-                  onClick={() => setModalZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+                  onClick={() => {
+                    audioAsmr.playPlasticClick(0.6);
+                    setModalZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))));
+                  }}
                   aria-label="ซูมออก"
-                  className="cursor-pointer rounded-lg p-1 text-slate-800 hover:bg-slate-100"
+                  className="cursor-pointer rounded-full p-1 text-[var(--text-primary)] hover:bg-[var(--bg-card)]"
                 >
-                  <ZoomOut className="h-4 w-4" />
+                  <ZoomOut className="h-3.5 w-3.5" />
                 </button>
-                <span className="min-w-[44px] text-center font-mono-code text-xs font-bold text-slate-900 tabular-nums">
+                <span className="min-w-[44px] text-center font-mono-code text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                   {Math.round(modalZoom * 100)}%
                 </span>
                 <button
                   type="button"
-                  onClick={() => setModalZoom((z) => Math.min(1.9, Number((z + 0.15).toFixed(2))))}
+                  onClick={() => {
+                    audioAsmr.playPlasticClick(0.6);
+                    setModalZoom((z) => Math.min(1.9, Number((z + 0.15).toFixed(2))));
+                  }}
                   aria-label="ซูมเข้า"
-                  className="cursor-pointer rounded-lg p-1 text-slate-800 hover:bg-slate-100"
+                  className="cursor-pointer rounded-full p-1 text-[var(--text-primary)] hover:bg-[var(--bg-card)]"
                 >
-                  <ZoomIn className="h-4 w-4" />
+                  <ZoomIn className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => setModalZoom(1)}
+                  onClick={() => {
+                    audioAsmr.playPlasticClick(0.6);
+                    setModalZoom(1);
+                  }}
                   aria-label="รีเซ็ตมุมซูม"
-                  className="cursor-pointer rounded-lg p-1 text-slate-700 hover:bg-slate-100"
+                  className="cursor-pointer rounded-full p-1 text-[var(--text-muted)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
 
-            {/* Right: Detailed Bullet Guide + Mint Tip + Soft Orange Warning */}
-            <div className="flex w-full flex-col justify-between overflow-y-auto p-6 sm:p-8 lg:w-[460px]">
+            {/* Right: Detailed Editorial Guide + Tip + Warning */}
+            <div className="flex w-full flex-col justify-between overflow-y-auto bg-[var(--bg-page)] p-6 sm:p-8 lg:w-[460px]">
               <div>
-                <span
-                  style={{ backgroundColor: current.accentHex }}
-                  className="inline-block rounded-full px-3 py-1 font-mono-code text-xs font-bold text-slate-950"
-                >
+                <span className="inline-block rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 font-mono-code text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                   STEP 0{current.step} / 0{total}
                 </span>
-                <h3 className="mt-3 font-heading text-2xl font-bold text-slate-950">
+                <h3 className="mt-3 font-heading text-2xl font-bold text-[var(--text-primary)]">
                   {current.title}
                 </h3>
-                <p className="mt-2.5 text-sm leading-[1.7] text-slate-800">{current.description}</p>
+                <p className="mt-2.5 text-sm leading-[1.7] text-[var(--text-muted)]">{current.description}</p>
 
                 {/* Bullet Points Checklist */}
                 <div className="mt-4">
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-slate-950">
-                    <CheckCircle2 className="h-4 w-4 text-cyan-600" />
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
+                    <CheckCircle2 className="h-4 w-4 text-[var(--accent-primary)]" />
                     วิธีทำทีละขั้นตอน:
                   </p>
-                  <ul className="mt-2 space-y-1.5 text-xs leading-[1.7] text-slate-800">
+                  <ul className="mt-2 space-y-1.5 text-xs leading-[1.7] text-[var(--text-muted)]">
                     {current.bulletSteps.map((bullet, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-900" />
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]" />
                         <span>{bullet}</span>
                       </li>
                     ))}
@@ -689,15 +715,15 @@ export default function TutorialCarouselRing({
 
                 {/* Tools */}
                 <div className="mt-4">
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-slate-950">
-                    <Wrench className="h-3.5 w-3.5 text-pink-600" />
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
+                    <Wrench className="h-3.5 w-3.5 text-[var(--accent-secondary)]" />
                     อุปกรณ์ที่ใช้:
                   </p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {current.tools.map((tool) => (
                       <span
                         key={tool}
-                        className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-800"
+                        className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)]"
                       >
                         {tool}
                       </span>
@@ -705,39 +731,47 @@ export default function TutorialCarouselRing({
                   </div>
                 </div>
 
-                {/* Mint Green Tip Box */}
-                <div className="mt-4 flex items-start gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 p-3.5 text-xs leading-[1.7] text-emerald-950">
-                  <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                {/* Tip Box */}
+                <div className="mt-4 flex items-start gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5 text-xs leading-[1.7] text-[var(--text-primary)]">
+                  <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-secondary)]" />
                   <div>
-                    <strong className="font-bold">เคล็ดลับ:</strong> {current.tip}
+                    <strong className="font-semibold">เคล็ดลับ:</strong>{" "}
+                    <span className="text-[var(--text-muted)]">{current.tip}</span>
                   </div>
                 </div>
 
-                {/* Soft Orange Warning Box */}
+                {/* Warning Box */}
                 {current.warning && (
-                  <div className="mt-3 flex items-start gap-2 rounded-2xl border border-orange-300 bg-orange-50 p-3.5 text-xs leading-[1.7] text-orange-950">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
+                  <div className="mt-3 flex items-start gap-2 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-3.5 text-xs leading-[1.7] text-[var(--text-primary)]">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
                     <div>
-                      <strong className="font-bold">คำเตือน:</strong> {current.warning}
+                      <strong className="font-semibold">คำเตือน:</strong>{" "}
+                      <span className="text-[var(--text-muted)]">{current.warning}</span>
                     </div>
                   </div>
                 )}
               </div>
 
-              <div className="mt-6 flex items-center justify-between border-t border-slate-200 pt-4">
+              <div className="mt-6 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
                 <button
                   type="button"
-                  onClick={goPrev}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100"
+                  onClick={() => {
+                    audioAsmr.playPlasticClick(0.75);
+                    goPrev();
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--border-strong)]"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   ก่อนหน้า
                 </button>
-                <span className="font-mono-code text-xs text-slate-600">กด Esc เพื่อปิด</span>
+                <span className="font-mono-code text-[11px] text-[var(--text-muted)]">กด Esc เพื่อปิด</span>
                 <button
                   type="button"
-                  onClick={goNext}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl bg-slate-950 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                  onClick={() => {
+                    audioAsmr.playPlasticClick(0.75);
+                    goNext();
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
                 >
                   ถัดไป
                   <ChevronRight className="h-4 w-4" />

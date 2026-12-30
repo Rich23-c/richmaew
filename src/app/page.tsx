@@ -1,202 +1,196 @@
 "use client";
 
-import { Calendar, Check, Palette, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import FestiveParallaxBg from "@/components/FestiveParallaxBg";
+import { useCallback, useEffect, useRef, useState } from "react";
+import FallingBeadsCanvas from "@/components/FallingBeadsCanvas";
+import FloatingControlBar from "@/components/FloatingControlBar";
+import IroningTimerModal, { type BeadSizePreset } from "@/components/IroningTimerModal";
 import TutorialCarouselRing from "@/components/TutorialCarouselRing";
-import { FESTIVE_THEMES, getSeasonalThemeByDate } from "@/lib/perlerData";
-import type { FestiveThemeId, SeasonalThemeSelection } from "@/lib/types";
+import { audioAsmr } from "@/lib/audioAsmr";
+import {
+  applyThemeToDocument,
+  EDITORIAL_THEMES,
+  loadSavedTheme,
+  type EditorialThemeId,
+} from "@/lib/themeManager";
 
-const THEME_ORDER: FestiveThemeId[] = [
-  "newyear",
-  "christmas",
-  "cny",
-  "valentine",
-  "songkran",
-  "halloween",
-  "loykrathong",
-  "default",
-];
+const PRESET_SECONDS: Record<BeadSizePreset, number> = {
+  midi: 15,
+  mini: 10,
+};
 
 export default function HomePage() {
-  // Deterministic SSR initial state (zero timezone/build-date hydration mismatch);
-  // resolves live client calendar date + optional ?theme= query param immediately on mount.
-  const [autoThemeId, setAutoThemeId] = useState<FestiveThemeId>("default");
-  const [selection, setSelection] = useState<SeasonalThemeSelection>("auto");
-  const [switcherOpen, setSwitcherOpen] = useState(false);
-  const switcherContainerRef = useRef<HTMLDivElement | null>(null);
+  // 1. Minimalist Editorial Theme State (SSR-safe default -> restores localStorage on mount)
+  const [themeId, setThemeId] = useState<EditorialThemeId>("minimal-light");
 
+  // 2. Web Audio ASMR State (always muted by default)
+  const [asmrEnabled, setAsmrEnabled] = useState(false);
+
+  // 3. Ironing Timer State (lives at page level so countdown persists even if modal closes)
+  const [timerModalOpen, setTimerModalOpen] = useState(false);
+  const [preset, setPreset] = useState<BeadSizePreset>("midi");
+  const [durationSec, setDurationSec] = useState<number>(PRESET_SECONDS.midi);
+  const [remainingMs, setRemainingMs] = useState<number>(PRESET_SECONDS.midi * 1000);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [timerCompleted, setTimerCompleted] = useState(false);
+
+  const endTimestampRef = useRef<number>(0);
+
+  // Restore persisted theme on mount
   useEffect(() => {
-    setAutoThemeId(getSeasonalThemeByDate(new Date()));
-    try {
-      const paramTheme = new URLSearchParams(window.location.search).get("theme") as FestiveThemeId | null;
-      if (paramTheme && FESTIVE_THEMES[paramTheme]) {
-        setSelection(paramTheme);
-      }
-    } catch {}
+    const saved = loadSavedTheme();
+    setThemeId(saved);
+    applyThemeToDocument(saved);
   }, []);
 
-  // Dismiss theme popover on Escape key or click outside
-  useEffect(() => {
-    if (!switcherOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSwitcherOpen(false);
-    };
-    const onPointerDown = (e: PointerEvent) => {
-      const target = e.target as Node | null;
-      if (
-        switcherContainerRef.current &&
-        target &&
-        !switcherContainerRef.current.contains(target)
-      ) {
-        setSwitcherOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [switcherOpen]);
+  const handleChangeTheme = useCallback((nextTheme: EditorialThemeId) => {
+    setThemeId(nextTheme);
+    applyThemeToDocument(nextTheme);
+  }, []);
 
-  const activeThemeId: FestiveThemeId = selection === "auto" ? autoThemeId : selection;
-  const activeTheme = FESTIVE_THEMES[activeThemeId];
-  const isDarkSky = activeTheme.isDarkSky;
+  const handleToggleAsmr = useCallback(() => {
+    const next = audioAsmr.toggle();
+    setAsmrEnabled(next);
+  }, []);
+
+  // Smooth 60fps RAF countdown engine for the Ironing Timer progress ring & 3x3 melting beads
+  useEffect(() => {
+    if (!timerRunning) return;
+    let rafId = 0;
+
+    const tick = () => {
+      const left = Math.max(0, endTimestampRef.current - performance.now());
+      setRemainingMs(left);
+      if (left <= 0) {
+        setTimerRunning(false);
+        setTimerCompleted(true);
+        audioAsmr.playTimerCompleteChime();
+        return;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [timerRunning]);
+
+  const handleSelectPreset = useCallback((nextPreset: BeadSizePreset) => {
+    const secs = PRESET_SECONDS[nextPreset];
+    setPreset(nextPreset);
+    setDurationSec(secs);
+    setRemainingMs(secs * 1000);
+    setTimerRunning(false);
+    setTimerCompleted(false);
+  }, []);
+
+  const handleAdjustDuration = useCallback(
+    (delta: number) => {
+      if (timerRunning) return;
+      setDurationSec((prev) => {
+        const next = Math.max(3, Math.min(60, prev + delta));
+        setRemainingMs(next * 1000);
+        setTimerCompleted(false);
+        return next;
+      });
+    },
+    [timerRunning]
+  );
+
+  const handleToggleRun = useCallback(() => {
+    if (timerRunning) {
+      // Pause
+      const left = Math.max(0, endTimestampRef.current - performance.now());
+      setRemainingMs(left);
+      setTimerRunning(false);
+      return;
+    }
+
+    // Start (or restart if already finished)
+    const startMs = remainingMs <= 0 || timerCompleted ? durationSec * 1000 : remainingMs;
+    setTimerCompleted(false);
+    setRemainingMs(startMs);
+    endTimestampRef.current = performance.now() + startMs;
+    setTimerRunning(true);
+  }, [timerRunning, remainingMs, timerCompleted, durationSec]);
+
+  const handleResetTimer = useCallback(() => {
+    setTimerRunning(false);
+    setTimerCompleted(false);
+    setRemainingMs(durationSec * 1000);
+  }, [durationSec]);
+
+  const activeTheme = EDITORIAL_THEMES[themeId];
 
   return (
-    <div className="relative min-h-screen text-slate-900">
-      {/* Dynamic Seasonal Background (Canvas + Layered SVG Horizons + Adaptive Lighting) */}
-      <FestiveParallaxBg themeId={activeThemeId} />
+    <div className="relative min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] transition-colors duration-400">
+      {/* Subtle Editorial Vignette Backdrop (keeps monochrome depth clean & uncluttered) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-500"
+        style={{
+          background: activeTheme.isDark
+            ? "radial-gradient(ellipse 80% 55% at 50% 0%, rgba(255,255,255,0.045) 0%, transparent 72%)"
+            : "radial-gradient(ellipse 80% 55% at 50% 0%, rgba(17,17,17,0.03) 0%, transparent 72%)",
+        }}
+      />
 
-      {/* Sticky Glass Navbar (adapts smoothly to light & dark-sky festivals) */}
-      <header
-        className={`sticky top-0 z-40 h-16 border-b backdrop-blur-lg transition-colors duration-500 sm:h-[68px] ${
-          isDarkSky
-            ? "border-white/15 bg-slate-950/65 text-white"
-            : "border-white/70 bg-white/78 text-slate-950"
-        }`}
-      >
+      {/* Feature 1: Interactive 60fps HiDPI Falling 3D Cylindrical Donut Beads Canvas */}
+      <FallingBeadsCanvas themeId={themeId} />
+
+      {/* Minimalist Editorial Sticky Header (1px solid hairline + subtle Glassmorphism) */}
+      <header className="editorial-surface sticky top-0 z-30 h-16 border-x-0 border-t-0 sm:h-[68px]">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-center gap-3 px-4 sm:px-6">
-          <a href="#tutorial" className="flex items-center gap-2.5">
+          <a
+            href="#tutorial"
+            onClick={() => audioAsmr.playPlasticClick(0.65)}
+            className="flex items-center gap-2.5"
+          >
             <img
               src="/rich-shop-mango.png"
               alt="RICH SHOP Logo"
-              width={44}
-              height={44}
-              className="h-10 w-10 object-contain drop-shadow-2xs sm:h-11 sm:w-11"
+              width={42}
+              height={42}
+              className="h-9 w-9 object-contain sm:h-10 sm:w-10"
             />
-            <span
-              className={`font-heading text-lg font-bold tracking-wider transition-colors duration-500 sm:text-xl ${
-                isDarkSky ? "text-white" : "text-slate-950"
-              }`}
-            >
+            <span className="font-heading text-lg font-bold tracking-[0.14em] text-[var(--text-primary)] sm:text-xl">
               RICH SHOP
             </span>
           </a>
         </div>
       </header>
 
-      <main className="relative z-10 pb-24">
-        {/* 6-Step Circular Carousel Ring + Fullscreen 3D Modal */}
-        <TutorialCarouselRing isDarkSky={isDarkSky} />
+      {/* Main Content Layer (z-10 cleanly above falling beads, preserving scroll & 3D carousel ring) */}
+      <main className="relative z-10 pb-28">
+        <TutorialCarouselRing isDarkSky={activeTheme.isDark} />
       </main>
 
-      {/* Unobtrusive Collapsible Seasonal Theme Test Switcher */}
-      <div
-        ref={switcherContainerRef}
-        className="fixed right-3 bottom-3 z-30 flex flex-col items-end sm:right-4 sm:bottom-4"
-      >
-        {switcherOpen && (
-          <div
-            role="dialog"
-            aria-label="ทดสอบสลับธีมเทศกาล"
-            className="mb-2.5 w-[calc(100vw-24px)] max-w-[356px] overflow-hidden rounded-2xl border border-slate-200/90 bg-white/96 p-3 text-slate-900 shadow-2xl backdrop-blur-xl"
-          >
-            <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <Calendar className="h-3.5 w-3.5 text-sky-600" />
-                <span>สลับธีมเทศกาล (โหมดทดสอบ)</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSwitcherOpen(false)}
-                aria-label="ปิดเมนูสลับธีม"
-                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
+      {/* Feature 2 & 3 & 4 Entry: Minimalist Apple-Style Floating Control Bar */}
+      <FloatingControlBar
+        themeId={themeId}
+        onChangeTheme={handleChangeTheme}
+        asmrEnabled={asmrEnabled}
+        onToggleAsmr={handleToggleAsmr}
+        onOpenTimer={() => setTimerModalOpen(true)}
+        timerRunning={timerRunning}
+        timerRemainingSec={Math.ceil(remainingMs / 1000)}
+      />
 
-            {/* Auto date-detected option */}
-            <button
-              type="button"
-              onClick={() => setSelection("auto")}
-              className={`mb-2 flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition ${
-                selection === "auto"
-                  ? "bg-slate-900 font-bold text-white"
-                  : "bg-slate-50 text-slate-800 hover:bg-slate-100"
-              }`}
-            >
-              <span>✨ อัตโนมัติ ({FESTIVE_THEMES[autoThemeId].labelTh})</span>
-              {selection === "auto" && <Check className="h-3.5 w-3.5 text-sky-300" />}
-            </button>
-
-            {/* Compact 2-column grid showing ALL 8 seasonal themes cleanly with zero scrollbar clipping */}
-            <div className="grid grid-cols-2 gap-1.5">
-              {THEME_ORDER.map((id) => {
-                const t = FESTIVE_THEMES[id];
-                const isSelected = selection === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    data-theme-option={id}
-                    onClick={() => setSelection(id)}
-                    className={`flex cursor-pointer items-center justify-between rounded-xl px-2 py-2 text-left text-[11px] transition ${
-                      isSelected
-                        ? "bg-slate-900 font-bold text-white"
-                        : "bg-slate-50/70 text-slate-800 hover:bg-slate-100"
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="shrink-0 text-sm">{t.badgeEmoji}</span>
-                      <span className="min-w-0">
-                        <span className="block truncate leading-tight">{t.labelTh}</span>
-                        <span
-                          className={`block truncate text-[9.5px] ${
-                            isSelected ? "text-slate-300" : "text-slate-500"
-                          }`}
-                        >
-                          {t.dateRangeLabelTh}
-                        </span>
-                      </span>
-                    </span>
-                    {isSelected && <Check className="ml-1 h-3 w-3 shrink-0 text-sky-300" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <button
-          type="button"
-          data-theme-switcher-btn="true"
-          onClick={() => setSwitcherOpen((o) => !o)}
-          aria-expanded={switcherOpen}
-          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold shadow-lg backdrop-blur-md transition hover:scale-[1.03] ${
-            isDarkSky
-              ? "border-white/25 bg-slate-900/85 text-white hover:bg-slate-800"
-              : "border-slate-200/90 bg-white/92 text-slate-900 hover:bg-white"
-          }`}
-        >
-          <Palette className="h-3.5 w-3.5 text-sky-500" />
-          <span>
-            {activeTheme.badgeEmoji} {activeTheme.labelTh}
-          </span>
-        </button>
-      </div>
+      {/* Feature 4: Minimal Floating Ironing Timer Modal with 3x3 Melting Beads Animation */}
+      <IroningTimerModal
+        open={timerModalOpen}
+        onClose={() => setTimerModalOpen(false)}
+        preset={preset}
+        onSelectPreset={handleSelectPreset}
+        durationSec={durationSec}
+        onAdjustDuration={handleAdjustDuration}
+        remainingMs={remainingMs}
+        isRunning={timerRunning}
+        completed={timerCompleted}
+        onToggleRun={handleToggleRun}
+        onReset={handleResetTimer}
+        themeId={themeId}
+      />
     </div>
   );
 }
